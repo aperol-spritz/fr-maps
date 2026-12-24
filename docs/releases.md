@@ -9,6 +9,10 @@ if a Foundry token is configured in the repository. No Foundry package
 registration or release token is needed for the current workflow. Users can
 install using the public GitHub manifest URL.
 
+The repository is private at the moment. The workflow then compares the uploaded
+files with authentication only, and the manifest URL does not work for Foundry
+until the repository is public.
+
 ## Repository and one-time setup
 
 Repository: **https://github.com/aperol-spritz/gem-maps**.

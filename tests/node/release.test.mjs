@@ -97,3 +97,8 @@ test('Foundry HTTP failure retains completed GitHub assets and does not save a s
 test('backfilling an older stable release does not replace latest',async t=>{const mock=await service(t,{latest:{tag_name:'v2.0.0',draft:false,prerelease:false}});await publish({...mock.args,token:''});assert.equal(mock.current.make_latest,'false');});
 
 test('GitHub-only mode ignores even a configured Foundry token and creates no receipt',async t=>{const mock=await service(t);let receiptWritten=false;const result=await publish({...mock.args,githubOnly:true,receiptWriter:async()=>{receiptWritten=true;}});assert.equal(result.foundry,'disabled');assert.equal(mock.current.draft,false);assert.equal(mock.assets.size,2);assert.equal(mock.foundryCalls,0);assert.equal(receiptWritten,false);assert.equal(mock.calls.some(x=>x.path.includes('/actions/artifacts')),false);assert.ok(mock.warnings.some(x=>x.includes('intentionally disabled')));});
+test('a private repository is released without anonymous downloads',async t=>{
+  const mock=await service(t),result=await publish({...mock.args,githubOnly:true,closed:true,fetchPublic:async()=>{throw Error('anonymous download');}});
+  assert.equal(result.foundry,'disabled');assert.equal(mock.current.draft,false);assert.equal(mock.assets.size,2);assert.equal(mock.foundryCalls,0);
+  assert.ok(mock.warnings.some(text=>text.includes('Private repository')));
+});

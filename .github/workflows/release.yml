@@ -81,4 +81,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           RELEASE_SHA: ${{ needs.build.outputs.sha }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: node tools/release/publish.mjs --github-only

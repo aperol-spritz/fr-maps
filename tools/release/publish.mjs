@@ -31,7 +31,7 @@ async function priorReceipt(api,name,hash){
     try{const receipt=JSON.parse(Buffer.from(unzipSync(bytes)['foundry-receipt.json']).toString());if(receipt.requestHash===hash&&receipt.status==='success')return true;}catch{/* Invalid receipts do not authorize skipping a submission. */}
   }return false;
 }
-export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetchPublic=fetch,fetchFoundry=fetch,warn=console.warn,receiptWriter=async()=>{},useReceipts=true,githubOnly=false}){
+export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetchPublic=fetch,fetchFoundry=fetch,warn=console.warn,receiptWriter=async()=>{},useReceipts=true,githubOnly=false,closed=false}){
   versionOf(tag);if(!/^[a-f0-9]{40}$/.test(sha))throw Error('Invalid commit');
   await verifyPackData(verifyArchive(manifestBytes,zipBytes,{tag,repository:api.repo,sha}));
   if(await api.tagSHA(tag)!==sha)throw Error('Remote tag moved or differs from build commit');
@@ -75,6 +75,9 @@ export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetch
     release=await api.request('/releases/'+release.id,{method:'PATCH',json:{draft:false,make_latest:makeLatest}});
   }
   if(release.draft||release.prerelease){warn('::notice::Foundry publication skipped: release is a draft or prerelease.');return {release,foundry:'ineligible'};}
+  // A private repository serves no file anonymously. Its uploaded bytes were
+  // compared above with authentication, and Foundry cannot read them anyway.
+  if(closed && githubOnly){warn('::notice::Private repository: the release is ready for people with access only.');return {release,foundry:'disabled'};}
   // Check public URLs without authentication; these are the URLs Foundry consumes.
   const base=`https://github.com/${api.repo}/releases/download/${tag}/`,publicAssets={};
   for(const name of Object.keys(expected)){const response=await fetchPublic(base+name);if(!response.ok)throw Error('Release asset is not publicly available: '+name);publicAssets[name]=Buffer.from(await response.arrayBuffer());if(!publicAssets[name].equals(expected[name]))throw Error('Public release asset differs: '+name);}
@@ -92,7 +95,7 @@ export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetch
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   if(process.env.GITHUB_ACTIONS!=='true'||!['push','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME))throw Error('Publication CLI is restricted to the release workflow. Local tests use a mock server.');
-  const result=await publish({api:new GitHub(process.env.GITHUB_REPOSITORY,process.env.GITHUB_TOKEN),tag:process.env.RELEASE_TAG,sha:process.env.RELEASE_SHA,manifestBytes:await fs.readFile('dist/module.json'),zipBytes:await fs.readFile('dist/module.zip'),token:process.env.FOUNDRYVTT_RELEASE_TOKEN,githubOnly:process.argv.includes('--github-only'),receiptWriter:receipt=>fs.writeFile('dist/foundry-receipt.json',JSON.stringify(receipt,null,2)+'\n')});
+  const result=await publish({api:new GitHub(process.env.GITHUB_REPOSITORY,process.env.GITHUB_TOKEN),tag:process.env.RELEASE_TAG,sha:process.env.RELEASE_SHA,manifestBytes:await fs.readFile('dist/module.json'),zipBytes:await fs.readFile('dist/module.zip'),token:process.env.FOUNDRYVTT_RELEASE_TOKEN,githubOnly:process.argv.includes('--github-only'),closed:process.env.REPOSITORY_PRIVATE==='true',receiptWriter:receipt=>fs.writeFile('dist/foundry-receipt.json',JSON.stringify(receipt,null,2)+'\n')});
   if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`foundry_published=${result.foundry==='published'}\nreceipt_name=${result.receiptName??''}\n`);
   console.log(`GitHub release: ${result.release.html_url}; Foundry: ${result.foundry}`);
 }
