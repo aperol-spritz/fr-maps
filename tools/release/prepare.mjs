@@ -9,7 +9,7 @@ import {versionOf,repositoryName} from './tag.mjs';
 export const sha256=value=>createHash('sha256').update(value).digest('hex');
 export function releaseManifest(source,tag,repository){
   const version=versionOf(tag),repo=repositoryName(repository),url=`https://github.com/${repo}`;
-  if(source.id!=='neverwinter-atlas'||source.title!=='Neverwinter: City Map'||!source.compatibility?.minimum||!source.compatibility?.verified)throw Error('Unexpected package identity/compatibility');
+  if(source.id!=='neverwinter-atlas'||source.title!=='GEM — Maps'||!source.compatibility?.minimum||!source.compatibility?.verified)throw Error('Unexpected package identity/compatibility');
   return {...structuredClone(source),version,url,manifest:`${url}/releases/latest/download/module.json`,download:`${url}/releases/download/${tag}/module.zip`};
 }
 function safeFile(name){if(!name||name.startsWith('/')||name.includes('\\')||name.split('/').some(p=>p==='..'||p==='.')||/^[A-Za-z]:/.test(name))throw Error('Unsafe archive path: '+name);}

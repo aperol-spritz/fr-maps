@@ -16,7 +16,7 @@ import {verifyPackData} from '../tools/pack-check.mjs';
 import {journalOperations} from '../tools/build-pack.mjs';
 import {environment} from './environment.mjs';
 import {playwright} from '../../gem/tools/integration/server.mjs';
-import {login,guard} from '../../gem/tests/integration/helpers.mjs';
+import {login,guard} from './foundry-helpers.mjs';
 import {bulkAccess} from './bulk-access.mjs';
 import {locationPanel} from './location-panel.mjs';
 import {loreSummaries} from './lore-summaries.mjs';

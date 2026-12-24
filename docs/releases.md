@@ -11,8 +11,8 @@ install using the public GitHub manifest URL.
 
 ## Repository and one-time setup
 
-Repository: **https://github.com/aperol-spritz/fr-maps**.
-Foundry package ID: **`neverwinter-atlas`**; title: **Neverwinter: City Map**.
+Repository: **https://github.com/aperol-spritz/gem-maps**.
+Foundry package ID: **`neverwinter-atlas`**; title: **GEM — Maps**.
 Compatibility is copied exactly from `module.json` (currently minimum `14`,
 verified `14.371`). Development/build runtime is Node **24.x**.
 
@@ -24,25 +24,25 @@ There was no existing Publish Release UI workflow to preserve.
 
 After the maintainer authorized GitHub-only publication and completed Git sign-in,
 the initial commit and `v0.17.0` tag were pushed. The first
-[release run](https://github.com/aperol-spritz/fr-maps/actions/runs/42666541051)
+[release run](https://github.com/aperol-spritz/gem-maps/actions/runs/42666541051)
 passed both jobs and published
-[v0.17.0](https://github.com/aperol-spritz/fr-maps/releases/tag/v0.17.0).
+[v0.17.0](https://github.com/aperol-spritz/gem-maps/releases/tag/v0.17.0).
 The public assets were downloaded and independently verified; see
 [the live verification record](testing/release-live-2026-11-09.json).
 No Foundry directory submission was made.
 
-Version [0.18.0](https://github.com/aperol-spritz/fr-maps/releases/tag/v0.18.0)
+Version [0.18.0](https://github.com/aperol-spritz/gem-maps/releases/tag/v0.18.0)
 was published through the existing GitHub-only
-[workflow](https://github.com/aperol-spritz/fr-maps/actions/runs/42704457837).
+[workflow](https://github.com/aperol-spritz/gem-maps/actions/runs/42704457837).
 It bundles the authored map positions/styles/calibration, six animated pin GIFs
 and the prepared 60-location RU/UA lore expansion. The downloaded public ZIP was
 verified against the exact tag commit and passed the disposable Foundry 14.370
 browser scenario. See [release notes](releases/0.18.0.md) and
 [public-asset/runtime evidence](testing/0.18.0-live-2026-11-09.json).
 
-Version [0.18.1](https://github.com/aperol-spritz/fr-maps/releases/tag/v0.18.1)
+Version [0.18.1](https://github.com/aperol-spritz/gem-maps/releases/tag/v0.18.1)
 publishes the accumulated runtime/UI fixes and revised journal prose through
-the existing [workflow](https://github.com/aperol-spritz/fr-maps/actions/runs/42822058272).
+the existing [workflow](https://github.com/aperol-spritz/gem-maps/actions/runs/42822058272).
 All 26 portable tests passed. The downloaded public ZIP matches the release
 commit and passed the disposable Foundry 14.370 scenario. The stable manifest
 was independently confirmed to return 0.18.1. See
@@ -57,9 +57,9 @@ The workflow probes it read-only and warns if unavailable; its asset strategy is
 safe for either setting and never disables immutability. A maintainer can check
 GitHub Settings → General → Releases before the first publication.
 
-Version [0.19.0](https://github.com/aperol-spritz/fr-maps/releases/tag/v0.19.0)
+Version [0.19.0](https://github.com/aperol-spritz/gem-maps/releases/tag/v0.19.0)
 was published through the existing GitHub-only
-[workflow](https://github.com/aperol-spritz/fr-maps/actions/runs/43733766019).
+[workflow](https://github.com/aperol-spritz/gem-maps/actions/runs/43733766019).
 It includes the 66-location/132-page prose expansion, grouped lists, bulk marker
 access, journal stacking fix, two parchment designs and the reveal animation.
 All 41 portable tests passed. The exact local release ZIP passed the full
@@ -113,8 +113,8 @@ Commit the intended source/release notes and push the branch. Then, only when
 publication is authorized, create and push an existing commit's stable tag:
 
 ```sh
-git tag -a v0.17.1 -m "Neverwinter: City Map 0.17.1"
-git push origin v0.17.1
+git tag -a v0.20.1 -m "GEM — Maps 0.20.1"
+git push origin v0.20.1
 ```
 
 Use a new `vMAJOR.MINOR.PATCH` tag each time. Leading zeros, prerelease/build
@@ -177,7 +177,7 @@ draft stays a draft, and a prerelease stays a prerelease: neither is submitted
 to Foundry. If you intentionally publish such a draft through GitHub's UI,
 dispatch this workflow again for its tag afterward.
 
-For retry/backfill, open **Actions → Release Neverwinter City Map → Run workflow**,
+For retry/backfill, open **Actions → Release GEM Maps → Run workflow**,
 select `main`, enter the exact **existing tag** in the required `tag` field, and
 run. This rebuilds the tag and reuses its release/notes/assets safely. A backfill
 older than the current stable release does not replace `latest`. Do not move an

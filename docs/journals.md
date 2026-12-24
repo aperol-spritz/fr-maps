@@ -1,7 +1,7 @@
 # Bundled city journals
 
 The existing root manifest already declares `city`, label
-**Neverwinter: City Map · RU / UA**, type `JournalEntry`, at `packs/city-prose-20261115`.
+**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-prose-20261115`.
 Its collection ID is `neverwinter-atlas.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.

@@ -1,7 +1,7 @@
-# Neverwinter: City Map
+# GEM — Maps
 
 This directory is independent of sibling GEM. Package ID `neverwinter-atlas`,
-title `Neverwinter: City Map`; `module.json` is authoritative for compatibility.
+title `GEM — Maps`; `module.json` is authoritative for compatibility.
 Use Node 24.x and the pinned package-lock. Never rebuild or open installed packs
 in place. `npm run build` writes only to a NEW directory under `build/`.
 

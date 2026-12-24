@@ -10,7 +10,7 @@ import {territoryPresentation} from './territory-presentation.mjs';
 import {movementUndo} from './move-undo.mjs';
 import {layersPosition} from './layers-position.mjs';
 import {richMap} from './rich-map.mjs';
-import {guard,login} from '../../gem/tests/integration/helpers.mjs';
+import {guard,login} from './foundry-helpers.mjs';
 const built=JSON.parse(await fs.readFile(new URL('../../gem/build/latest.json',import.meta.url)));
 const env=await environment(),root=fileURLToPath(new URL('../',import.meta.url));
 const before=await packSnapshot(root,env.app);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {login} from '../../gem/tests/integration/helpers.mjs';
+import {login} from './foundry-helpers.mjs';
 export async function locationPanel(page,report,server,screenshots){
  const ID='neverwinter-atlas',map='modules/neverwinter-atlas/assets/neverwinter.webp';
  const original=await page.evaluate(ID=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),ID);

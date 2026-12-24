@@ -17,7 +17,7 @@ The original map files and their visible author notices are preserved:
   `data/pin-media-provenance.json`.
 
 The lore consists of the project's brief RU/UA summaries with article links and
-source dates retained in the generated journals. See [lore sources](https://github.com/aperol-spritz/fr-maps/blob/main/docs/content-1492.md).
+source dates retained in the generated journals. See [lore sources](https://github.com/aperol-spritz/gem-maps/blob/main/docs/content-1492.md).
 Neither the build nor release automation changes source attribution or grants
 redistribution rights. The uncertain sewer reference and local audit captures
 are excluded from the installable package. Package registration/publication

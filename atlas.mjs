@@ -484,8 +484,8 @@ Hooks.once('init',()=>{
     game.settings.register(ID,key,{scope:'client',config:false,type,default:value});
   }
   game.keybindings.register(ID,'openAtlas',{
-    name:tr('Neverwinter: City Map — открыть карту'),
-    hint:tr('Открыть атлас Невервинтера. Клавишу можно изменить здесь.'),
+    name:tr('GEM — Maps: открыть карту'),
+    hint:tr('Открыть карту. Клавишу можно изменить здесь.'),
     editable:[{key:'KeyM'}],
     restricted:false,
     repeat:false,
@@ -508,7 +508,7 @@ function launchButton(element) {
   if(!layerIds.some(id=>canViewMap(layerMap(id)))) return;
   const button=document.createElement('button');
   button.type='button';button.className='nw-launch';
-  button.innerHTML='<i class="fas fa-map"></i> Neverwinter: City Map';
+  button.innerHTML='<i class="fas fa-map"></i> GEM — Maps';
   button.onclick=openAtlas;
   (element.querySelector('.directory-header') || element).prepend(button);
 }

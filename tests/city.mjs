@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {environment,startServer,playwright} from '../../gem/tools/integration/server.mjs';
 import {packSnapshot} from './pack-snapshot.mjs';
 import {clickRegion,territoriesFlow} from './territories.mjs';
-import {guard,login} from '../../gem/tests/integration/helpers.mjs';
+import {guard,login} from './foundry-helpers.mjs';
 
 const built=JSON.parse(await fs.readFile(new URL('../../gem/build/latest.json',import.meta.url)));
 const env=await environment();

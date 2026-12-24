@@ -41,7 +41,7 @@ export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetch
   let release=await api.request('/releases/tags/'+tag,{optional404:true});
   if(!release){
     const notes=await api.request('/releases/generate-notes',{method:'POST',json:{tag_name:tag,target_commitish:sha}});
-    release=await api.request('/releases',{method:'POST',json:{tag_name:tag,target_commitish:sha,name:`Neverwinter: City Map ${versionOf(tag)}`,body:(notes.body??'')+'\n\n'+marker,draft:true,prerelease:false}});
+    release=await api.request('/releases',{method:'POST',json:{tag_name:tag,target_commitish:sha,name:`GEM — Maps ${versionOf(tag)}`,body:(notes.body??'')+'\n\n'+marker,draft:true,prerelease:false}});
   }
   const autoDraft=release.draft&&!release.prerelease&&release.body?.includes(marker);
   const assets=await api.request('/releases/'+release.id+'/assets?per_page=100');
