@@ -1,7 +1,6 @@
-import {ID} from './id.mjs';
 import {confirmUI,tr} from './i18n.mjs';
 import {movePoint,formDialog} from './access.mjs';
-import {strokes,updateStrokes,sharedStrokes,shareStroke,shareGroup,renameGroup,removeGroup,strokeKey,mapState,visibility} from './state.mjs';
+import {strokes,updateStrokes,sharedStrokes,shareStroke,shareGroup,renameGroup,removeGroup,strokeKey,mapSettingsOf,visibility} from './state.mjs';
 import {applyLabelStyle} from './label-style.mjs';
 const NS='http://www.w3.org/2000/svg';
 function svgLayer(stage,name) {
@@ -130,12 +129,13 @@ export function renderDrawings(stage,map) {
   const labels=document.createElement('div');labels.className='nw-drawing-labels';stage.append(labels);
   const privateStrokes=strokes(map),ownIds=new Set(privateStrokes.map(stroke=>stroke.id));
   const published=sharedStrokes(map).filter(stroke=>stroke.owner!==game.user.id || !ownIds.has(stroke.id));
+  const shared=mapSettingsOf(map).publicDrawings;
   for(const data of [...privateStrokes,...published]) {
     const path=document.createElementNS(NS,'path');
     path.setAttribute('d',pathFor(data.points));path.setAttribute('stroke',data.color);
     path.setAttribute('stroke-width',data.width);path.setAttribute('vector-effect','non-scaling-stroke');
     path.dataset.stroke=data.id;
-    path.dataset.shared=String(Boolean(data.owner || mapState(map).publicDrawings?.[strokeKey(data.id)]));
+    path.dataset.shared=String(Boolean(data.owner || shared?.[strokeKey(data.id)]));
     svg.append(path);
     if(data.label && data.points.length) {
       const label=document.createElement('span');label.className='nw-drawing-label';label.dataset.strokeLabel=data.id;
@@ -216,7 +216,7 @@ export function drawingTools(stage,viewport,map,getMap,controls,history) {
   stop.refresh=()=>{
     const list=controls.querySelector('[data-stroke-list]');
     list.replaceChildren();
-    const own=strokes(map),published=mapState(map).publicDrawings ?? {};
+    const own=strokes(map),published=mapSettingsOf(map).publicDrawings ?? {};
     const selectedGroup=groupSelect.value;
     groupSelect.replaceChildren(...['',...new Set(['Маршруты','Опасности','Заметки',...own.map(s=>s.group).filter(Boolean),...(selectedGroup?[selectedGroup]:[])])].map(group=>new Option(group || 'Без группы',group)));
     groupSelect.value=selectedGroup;

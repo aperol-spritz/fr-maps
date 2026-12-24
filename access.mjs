@@ -1,8 +1,9 @@
 import {tr} from './i18n.mjs';
 import {ID,mapState,recordFor,patchPoint,updateMap,canEditLocation,editPublicLocation} from './state.mjs';
 import {showFloatingDialog} from './window.mjs';
+import {textEditor} from './rich-text.mjs';
+import {locationPage} from './storage.mjs';
 export {BUNDLED_MAP,mapPath,canViewMap,canMove,accessiblePlaces,visibility,movePoint} from './state.mjs';
-export const escape=text=>String(text ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function permissionFields(form,ownership,editing) {
   const container=form.querySelector('[data-permissions]');
   const rows=[['default','Все игроки'],...game.users.filter(user=>!user.isGM).map(user=>[user.id,user.name])];
@@ -59,32 +60,40 @@ export async function mapSettings(map,places=()=>[]) {
   ui.form.querySelector('[data-backup]').onclick=()=>import('./backup.mjs').then(module=>{ui.dialog.close();module.openBackup(map);}).catch(error=>globalThis.ui.notifications.error(tr(error.message)));
   ui.show();
 }
+// Both languages use Foundry's own editor. The Russian text is the text of the
+// journal page itself, the Ukrainian one is kept beside it.
+function publicTexts(ui,data,map) {
+  ui.dialog.classList.add('nw-wide-editor');
+  const options={page:locationPage(map,data.id)};
+  const ru=textEditor(ui.form,'publicRu','Публичный текст RU',data.ru.text,options),uk=textEditor(ui.form,'publicUk','Публічний текст UA',data.uk.text,options);
+  return ()=>({ru:{text:ru()},uk:{text:uk()}});
+}
 export async function pointSettings(place,map) {
   if(!game.user.isGM && !canEditLocation(place))throw Error('Нет владения этой локацией');
   const data=recordFor(place,map),defaults=mapState(map);
   if(!place.keepMarker && (place.area || place.territoryOnly || place.shape?.points?.length>=3)) {
-    const ui=formDialog('Территория — '+place[game.settings.get(ID,'language')].name,'<label>Публичный текст RU<textarea name="publicRu" rows="4" maxlength="20000"></textarea></label><label>Публічний текст UA<textarea name="publicUk" rows="4" maxlength="20000"></textarea></label><small>Граница и заливка настраиваются в окне «Территории».</small>',form=>patchPoint(place,map,{ru:{...data.ru,lore:form.elements.publicRu.value},uk:{...data.uk,lore:form.elements.publicUk.value}}));
-    ui.form.elements.publicRu.value=data.ru.lore ?? '';ui.form.elements.publicUk.value=data.uk.lore ?? '';
+    const ui=formDialog('Территория — '+place[game.settings.get(ID,'language')].name,'<span data-editor="publicRu"></span><span data-editor="publicUk"></span><small>Граница и заливка настраиваются в окне «Территории».</small>',()=>editPublicLocation(place,map,texts()));
+    const texts=publicTexts(ui,data,map);
     ui.show();return;
   }
   let upload;
   const ui=formDialog('Точка — '+place[game.settings.get(ID,'language')].name,
-    '<label class="nw-check"><input name="individual" type="checkbox">Свой цвет и размер</label><small>Изменение цвета или размера автоматически включает индивидуальный вид.</small><label>Цвет'+colorFields+'</label><label>Размер, px<input name="size" type="number" min="20" max="96" required></label><label>Свой значок — JPG, PNG, GIF<input name="asset" type="text" placeholder="Путь к изображению"></label><div class="nw-form-actions"><button type="button" data-browse>Выбрать файл</button><label class="nw-upload">Загрузить<input name="upload" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"></label></div><label>Публичный текст RU<textarea name="publicRu" rows="4" maxlength="20000"></textarea></label><label>Публічний текст UA<textarea name="publicUk" rows="4" maxlength="20000"></textarea></label><fieldset data-permissions><legend>Доступ к локации</legend></fieldset>',
+    '<label class="nw-check"><input name="individual" type="checkbox">Свой цвет и размер</label><small>Изменение цвета или размера автоматически включает индивидуальный вид.</small><label>Цвет'+colorFields+'</label><label>Размер, px<input name="size" type="number" min="20" max="96" required></label><label>Свой значок — JPG, PNG, GIF<input name="asset" type="text" placeholder="Путь к изображению"></label><div class="nw-form-actions"><button type="button" data-browse>Выбрать файл</button><label class="nw-upload">Загрузить<input name="upload" type="file" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"></label></div><span data-editor="publicRu"></span><span data-editor="publicUk"></span><fieldset data-permissions><legend>Доступ к локации</legend></fieldset>',
     async form=>{
       await upload;
       const asset=form.elements.asset.value.trim();
       if(asset && !/\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(asset)) throw Error('Выберите изображение JPG, PNG, GIF или WebP');
       await editPublicLocation(place,map,{
-        ru:{...(game.user.isGM?data.ru:{}),lore:form.elements.publicRu.value},uk:{...(game.user.isGM?data.uk:{}),lore:form.elements.publicUk.value},
+        ...texts(),
         color:form.elements.individual.checked?form.elements.color.value:null,
         size:form.elements.individual.checked?Number(form.elements.size.value):null,asset});
     },{gmOnly:false});
-  const fields=ui.form.elements;
+  const fields=ui.form.elements,texts=publicTexts(ui,data,map);
   fields.individual.checked=Boolean(data.color || data.size);
   fields.color.value=data.color || defaults.color;fields.size.value=data.size || defaults.size;
   const individual=()=>{fields.individual.checked=true;};
   bindColor(ui.form,individual);fields.size.oninput=individual;
-  fields.asset.value=data.asset ?? '';fields.publicRu.value=data.ru.lore;fields.publicUk.value=data.uk.lore;
+  fields.asset.value=data.asset ?? '';
   const Picker=foundry.applications.apps.FilePicker.implementation;
   ui.form.querySelector('[data-browse]').onclick=async()=>{
     const picker=new Picker({type:'image',current:fields.asset.value,callback:path=>{fields.asset.value=path;}});

@@ -243,3 +243,19 @@
 
 .nw-atlas nav .nw-list-group { margin:16px 0 4px; padding:7px 8px; border-top:1px solid #96754488; border-bottom:1px solid #96754455; background:#9d78321c; color:inherit; font-size:.86rem; line-height:1.4; font-weight:bold; }
 .nw-atlas nav .nw-list-group:first-child { margin-top:6px; }
+/* Rich text of map journals: pages, notes and Foundry's editor. */
+.nw-rich-text { line-height:1.5; overflow-wrap:anywhere; }
+.nw-atlas article .nw-rich-text { max-height:46vh; overflow:auto; font-size:13px; }
+.nw-atlas article .nw-rich-text p,.nw-public-reader .nw-rich-text p { white-space:normal; margin:0 0 8px; }
+.nw-rich-text h1,.nw-rich-text h2,.nw-rich-text h3,.nw-rich-text h4 { margin:10px 0 4px; border:0; color:#4a3320; font-size:1.08em; font-weight:700; }
+.nw-rich-text img,.nw-rich-text video { display:block; max-width:100%; height:auto; margin:6px auto; border:0; }
+.nw-rich-text a.content-link { color:#3d2c1a; background:#f9edcf; border-color:#b49b6e; }
+.nw-gm-notes { margin:10px 0; padding-top:8px; border-top:1px dashed #9b805b; }
+.nw-gm-notes h4 { margin:0 0 4px; }
+.nw-atlas .nw-gm-notes h4 button,.nw-atlas .nw-reference { width:auto; min-height:0; padding:2px 0; border:0; background:transparent; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.nw-wide-editor { width:min(620px,94vw); }
+.nw-editor-field { display:grid; gap:4px; }
+.nw-editor-field prose-mirror { min-height:170px; resize:vertical; overflow:hidden; border:1px solid #bdaf91; border-radius:3px; background:#fff9e8; color:#3d2c1a; }
+.nw-editor-field .ProseMirror { padding:8px 12px; }
+/* The dialog has its own save button; this one would only store a draft. */
+.nw-editor-field .editor-menu [data-action=save] { display:none; }

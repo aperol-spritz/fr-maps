@@ -4,20 +4,23 @@ import {unrollAtlas} from './unroll.mjs';
 import {layerIds,currentLayer,layerMap,layerName,pendingMap} from './layers.mjs';
 import {watchUI,tr,confirmUI} from './i18n.mjs';
 import {configureWindow,configureMap,showFloatingDialog} from './window.mjs';
-import {customPlaces,editPoint} from './custom-points.mjs';
+import {editPoint} from './custom-points.mjs';
 import {BUNDLED_MAP,mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,pointSettings,locationAccess,cycleLocationAccess,movePoint,formDialog} from './access.mjs';
 import {actionHistory} from './history.mjs';
-import {mapState,registerState,migrateLegacy,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
+import {mapSettingsOf,registerState,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
+import {isMapJournal,locationPage,notesPages} from './storage.mjs';
+import {textFor} from './records.mjs';
+import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
 import {canEditLocation,primaryGM} from './state.mjs';
-import {migrateClient,migrateWorld} from './migration.mjs';
+import {migrateClient,migrateWorld,migrateStorage,migrateLegacy} from './migration.mjs';
 const root=foundry.utils.getRoute('modules/'+ID);
 const labels={
-  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию и его журнал?',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
-  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію та його журнал?',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
+  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',reference:'Справка модуля',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
+  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',reference:'Довідка модуля',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
 };
 const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake'};
 labels.ru.district='Районы';
@@ -30,9 +33,9 @@ Object.assign(labels.ru,{back:'Назад',related:'Связанные лока�
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
-let atlas,loading,migrated=Promise.resolve();
+let atlas,loading,migrated=Promise.resolve(true);
 async function openAtlas() {
-  await migrated;
+  if(!await migrated){ui.notifications.error(tr('Данные карты не перенесены в журналы. Перезагрузите Foundry; прежние записи сохранены.'));return;}
   if(!canViewMap()){const fallback=layerIds.find(id=>canViewMap(layerMap(id)));if(!fallback)return;await game.settings.set(ID,'activeLayer',fallback);}
   if(atlas?.isConnected){if(atlas.open){atlas.focus();return;}await new Promise(resolve=>atlas.addEventListener('close',resolve,{once:true}));}
   if(loading) return loading;
@@ -42,6 +45,7 @@ async function openAtlas() {
   return loading;
 }
 async function createAtlas() {
+  forgetTexts();
   let basePlaces=[],journals=[];
   if(game.user.isGM) {
     const response=await fetch(root+'/data/places.json');
@@ -111,7 +115,7 @@ async function createAtlas() {
   sidebar(sidebarCollapsed);sidebarButton.onclick=()=>sidebar(!sidebarCollapsed);
   const history=[];
   const actions=actionHistory();
-  const places=()=>accessiblePlaces(basePlaces,baseMap,game.user.isGM?customPlaces(baseMap):[]);
+  const places=()=>accessiblePlaces(basePlaces,baseMap);
   const commitLabelMove=(place,x,y)=>actions.perform('label',async()=>{
     if(!game.user.isGM)throw Error('Подписи перемещает только ведущий');
     const live=places().find(item=>item.id===place.id);
@@ -178,22 +182,24 @@ async function createAtlas() {
     node.onpointerdown=event=>event.stopPropagation();
     node.onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();locationAccess(place,baseMap);}};
   }
+  const referencePage=id=>books.get(language)?.pages.find(page=>page.getFlag(ID,'key')===id);
+  async function openPage(page) {
+    const sheet=page.parent.sheet;await sheet.render({force:true,pageId:page.id,mode:1});sheet.bringToFront();
+  }
   async function openLocationJournal(place) {
-    const book=books.get(language),page=place.document?place.document.pages.contents[0]:book?.pages.find(page=>page.getFlag(ID,'key')===place.id);
-    if(place.document || (game.user.isGM && !place.area)) {
-      const sheet=(place.document ?? book).sheet;await sheet.render({force:true,pageId:page?.id,mode:1});sheet.bringToFront();
-    } else {
-      const reader=document.createElement('dialog');reader.className='nw-point-editor nw-public-reader';
-      const heading=document.createElement('h2');heading.textContent=nameFor(place,language);reader.append(heading);
-      for(const field of ['lore','description','services','details','organizations','reconstruction'])if(place[language][field]){
-        if(field==='reconstruction'){const title=document.createElement('h3');title.textContent=language==='uk'?'Реконструкція на 1492 рік':'Реконструкция на 1492 год';reader.append(title);}
-        const text=document.createElement('p');text.textContent=place[language][field];reader.append(text);
-      }
-      const close=document.createElement('button');close.textContent=labels[language].close;close.onclick=()=>reader.close();
-      reader.append(close);
-      const accessHook=Hooks.on('updateSetting',()=>{if(!canViewMap(baseMap)||!places().some(p=>p.id===place.id))reader.close();});
-      reader.onclose=()=>{Hooks.off('updateSetting',accessHook);reader.remove();};showFloatingDialog(reader);
-    }
+    const page=locationPage(baseMap,place.id);
+    // The GM works with the journal itself; players read in their own language.
+    if(game.user.isGM && (page || referencePage(place.id)))return openPage(page ?? referencePage(place.id));
+    const reader=document.createElement('dialog');reader.className='nw-point-editor nw-public-reader nw-wide-editor';
+    const heading=document.createElement('h2'),body=document.createElement('div'),close=document.createElement('button');
+    close.textContent=labels[language].close;close.onclick=()=>reader.close();reader.append(heading,body,close);
+    const fill=()=>{
+      const current=canViewMap(baseMap) && places().find(p=>p.id===place.id);if(!current){reader.close();return;}
+      heading.textContent=nameFor(current,language);showText(body,textFor(current,language),locationPage(baseMap,place.id),language);
+    };
+    // Access and text follow the journal while the reader stays open.
+    const watched=['updateJournalEntry','deleteJournalEntry','updateJournalEntryPage','deleteJournalEntryPage'].map(hook=>[hook,Hooks.on(hook,document=>{if(isMapJournal(document.parent ?? document))fill();})]);
+    reader.onclose=()=>{watched.forEach(([hook,handle])=>Hooks.off(hook,handle));reader.remove();};fill();showFloatingDialog(reader);
   }
   let listClickTimer;
   const matchesPeriod=()=>true;
@@ -275,7 +281,7 @@ async function createAtlas() {
     stage.querySelectorAll('.nw-pin').forEach(pin=>pin.remove());
     const query=normalize(input.value);
     const visible=places().filter(place=>matchesPeriod(place) && (selectedAccuracy==='all'||(selectedAccuracy==='custom'?place.isCustom:(place.position?.status ?? (place.isCustom?'custom':'unverified'))===selectedAccuracy)) && (category==='all'||place.category===category) &&
-      [place.en,place.ru.name,place.uk.name,place.ru.services ?? '',place.uk.services ?? '',place.ru.organizations ?? '',place.uk.organizations ?? '',...place.aliases].some(text=>normalize(text).includes(query)));
+      [place.en ?? '',place.ru.name,place.uk.name,place.ru.services ?? '',place.uk.services ?? '',place.ru.organizations ?? '',place.uk.organizations ?? '',place.search?.ru ?? '',place.search?.uk ?? '',...place.aliases].some(text=>normalize(text).includes(query)));
     const selected=visible.find(place=>place.id===selectedId);
     find('[data-outline-selected]').disabled=!selected;
     find('[data-outline-selected]').textContent=selected?'Контур — '+nameFor(selected,language):'Выберите локацию на карте';
@@ -284,12 +290,12 @@ async function createAtlas() {
     renderCharacters(stage,baseMap,actions);
     stopDrawing.refresh?.();
     renderTerritoryList();
-    const defaults=mapState(baseMap);
+    const defaults=mapSettingsOf(baseMap);
     for(const place of visible) {
       const name=nameFor(place,language);
       if((place.keepMarker || !(place.area || place.territoryOnly || place.shape?.points?.length>=3)) && (place.isCustom || baseMap===bundledMap) && Number.isFinite(place.x) && Number.isFinite(place.y)) {
         const pin=document.createElement('button');
-        pin.className='nw-pin'+(place.document?' nw-custom':'')+(place.period?.status==='historical'?' nw-historical':'');
+        pin.className='nw-pin'+(place.isCustom && !place.area?' nw-custom':'')+(place.period?.status==='historical'?' nw-historical':'');
         pin.dataset.place=place.id;
         pin.style.left=place.x+'%';pin.style.top=place.y+'%';
         const color=/^#[0-9a-f]{6}$/i.test(place.color ?? '')?place.color:defaults.color;
@@ -324,12 +330,16 @@ async function createAtlas() {
     listed=visible;refreshList();
     const card=find('article');card.replaceChildren();card.hidden=!selected;card.dataset.selectedPlace=selected?.id ?? '';
     if(!selected) return;
-    const page=selected.document ? selected.document.pages.contents[0] :
-      game.user.isGM && !selected.area ? books.get(language).pages.find(page=>page.getFlag(ID,'key')===selected.id) : undefined;
     const heading=document.createElement('h3');heading.textContent=nameFor(selected,language);
-    const summary=document.createElement('p');summary.className='nw-summary';
-    const parsed=new DOMParser().parseFromString(page?.text?.content ?? '','text/html');
-    summary.textContent=selected.document ? parsed.body.innerText : page?parsed.querySelector('p')?.textContent:selected[language].lore;
+    const summary=document.createElement('div');summary.className='nw-summary';
+    // A location kept in the map journal shows its page; an untouched bundled
+    // place shows the reference text of the module.
+    const saved=selected.record,reference=game.user.isGM && !selected.isCustom?referencePage(selected.id):undefined;
+    if(saved)showText(summary,textFor(selected,language),locationPage(baseMap,selected.id),language);
+    else {
+      const parsed=new DOMParser().parseFromString(reference?.text?.content ?? '','text/html'),text=document.createElement('p');
+      text.textContent=parsed.querySelector('p')?.textContent ?? selected[language].lore ?? '';summary.append(text);
+    }
     const button=document.createElement('button');button.textContent=t.full;
     button.onclick=()=>openLocationJournal(selected);
     button.hidden=true;heading.className='nw-location-heading';const titleButton=document.createElement('button');titleButton.dataset.openJournal='';titleButton.textContent=heading.textContent;titleButton.onclick=button.onclick;heading.replaceChildren(titleButton);card.append(heading,summary,button);
@@ -341,23 +351,31 @@ async function createAtlas() {
     }
     else if(canEditLocation(selected)){const settings=document.createElement('button');settings.dataset.pointSettings='';settings.innerHTML='<i class="fas fa-cog"></i>';settings.title='Настройки локации';settings.onclick=()=>editMarker(selected);heading.append(settings);}
 
-    if(selected[language].details) {
+    if(!saved && selected[language].details) {
       const details=document.createElement('p');
       details.className='nw-period';
       details.textContent=selected[language].details;
       card.insertBefore(details,button);
     }
-    if(selected[language].services) {
+    if(!saved && selected[language].services) {
       const services=document.createElement('p');
       services.className='nw-services';
       services.textContent=(language==='uk'?'Послуги — ':'Услуги — ')+selected[language].services;
       card.insertBefore(services,card.querySelector('.nw-period') ?? button);
     }
-    if(selected[language].organizations) {
+    if(!saved && selected[language].organizations) {
       const group=document.createElement('section');group.className='nw-organizations';
       const title=document.createElement('h4');title.textContent=language==='uk'?'Організації та 1492 рік':'Организации и 1492 год';
       const text=document.createElement('p');text.textContent=selected[language].organizations;
       group.append(title,text);card.insertBefore(group,button);
+    }
+    if(saved?.notes) {
+      const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes';
+      const [page]=notesPages(baseMap,selected.id),open=document.createElement('button');open.type='button';open.dataset.openNotes='';open.textContent=t.notes;open.onclick=()=>openPage(page);
+      title.append(open);showText(body,saved.notes,page,'notes');section.append(title,body);card.insertBefore(section,button);
+    }
+    if(saved && reference) {
+      const open=document.createElement('button');open.type='button';open.className='nw-reference';open.dataset.openReference='';open.textContent=t.reference;open.onclick=()=>openPage(reference);card.insertBefore(open,button);
     }
     const allPlaces=places();
     function connections(title,targets,kind) {
@@ -382,13 +400,13 @@ async function createAtlas() {
     const related=allPlaces.filter(place=>(selected.related ?? []).includes(place.id) && place.id!==selected.district && matchesPeriod(place));
     connections(t.related,related,'related');
     if(selected.category==='district') connections(t.districtPlaces,allPlaces.filter(place=>place.district===selected.id && matchesPeriod(place)),'members');
-    if(selected.document && game.user.isGM) {
+    if(selected.isCustom && !selected.area && game.user.isGM) {
       const edit=document.createElement('button');edit.textContent=t.edit;edit.dataset.edit='';
       edit.onclick=()=>editPoint({point:selected,map:baseMap,language,categories:Object.fromEntries(Object.keys(icons).map(key=>[key,t[key]])),districts:districtOptions()});
       const remove=document.createElement('button');remove.textContent=t.remove;remove.dataset.delete='';
       remove.onclick=async()=>{
         if(await confirmUI({window:{title:t.remove},content:'<p>'+t.confirm+'</p>'})) {
-          try {await removePoint(selected.id,baseMap);await selected.document.delete();} catch(error) {ui.notifications.error(tr(error.message));}
+          try {await removePoint(selected.id,baseMap);} catch(error) {ui.notifications.error(tr(error.message));}
         }
       };
       card.append(edit,remove);
@@ -459,16 +477,17 @@ async function createAtlas() {
   // and merge bursts of changes into one redraw.
   let redraw;
   const refresh=()=>{redraw ??= setTimeout(()=>{redraw=null;if(el.isConnected)render();},0);};
-  const onMap=actor=>Boolean(mapState(baseMap).characters?.[actor.id]);
-  const isPoint=journal=>Boolean(journal?.getFlag(ID,'point'));
-  // The very first save creates the setting; later saves update it.
+  const onMap=actor=>Boolean(mapSettingsOf(baseMap).characters?.[actor.id]);
+  const isThisMap=journal=>isMapJournal(journal) && journal.flags[ID].map.image===baseMap;
   const watched={
+    // The very first save creates a setting; later saves update it.
     createSetting:setting=>setting.key.startsWith(ID+'.'),updateSetting:setting=>setting.key.startsWith(ID+'.'),
     updateActor:(actor,changes)=>onMap(actor) && ['name','img','prototypeToken','ownership'].some(key=>key in changes),
     createActor:onMap,deleteActor:onMap,
-    createJournalEntry:isPoint,updateJournalEntry:isPoint,deleteJournalEntry:isPoint
+    // Access to the other maps enables their layer buttons.
+    createJournalEntry:isMapJournal,updateJournalEntry:isMapJournal,deleteJournalEntry:isMapJournal
   };
-  for(const action of ['create','update','delete'])watched[action+'JournalEntryPage']=page=>isPoint(page.parent);
+  for(const action of ['create','update','delete'])watched[action+'JournalEntryPage']=page=>isThisMap(page.parent);
   const hooks=Object.entries(watched).map(([hook,relevant])=>[hook,Hooks.on(hook,(...args)=>{if(relevant(...args))refresh();})]);
   render();document.body.append(el);watchUI(el,()=>language);atlas=el;el.show();
   const cleanupWindow=configureWindow(el,game.settings.get(ID,'window'),rect=>{
@@ -525,9 +544,11 @@ Hooks.once('init',()=>{
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
 Hooks.once('ready',()=>{
-  migrated=migrateWorld(primaryGM()?.id===game.user.id).then(copied=>{
-    if(copied)ui.notifications.info(tr('GEM — Maps: данные карты перенесены из прежней версии модуля.'));
-  }).catch(error=>{console.error(ID,error);ui.notifications.error('GEM — Maps: '+error.message);});
+  const primary=primaryGM()?.id===game.user.id;
+  migrated=migrateWorld(primary).then(()=>primary?migrateStorage():0).then(created=>{
+    if(created)ui.notifications.info(tr('GEM — Maps: карты перенесены в журналы. Прежние записи сохранены.'));
+    return true;
+  }).catch(error=>{console.error(ID,error);ui.notifications.error('GEM — Maps: '+error.message);return false;});
 });
 const journalRoots=new Set();
 function launchButton(element) {
@@ -540,9 +561,11 @@ function launchButton(element) {
   (element.querySelector('.directory-header') || element).prepend(button);
 }
 Hooks.on('renderJournalDirectory',(app,element)=>{journalRoots.add(element);launchButton(element);});
-for(const hook of ['createSetting','updateSetting']) Hooks.on(hook,setting=>{
-  if(!setting.key.startsWith(ID+'.'))return;
+// The button follows access to the maps, which live in journals and settings.
+function refreshLaunchButtons() {
   for(const element of journalRoots) {
     if(element.isConnected) launchButton(element);else journalRoots.delete(element);
   }
-});
+}
+for(const hook of ['createSetting','updateSetting'])Hooks.on(hook,setting=>{if(setting.key.startsWith(ID+'.'))refreshLaunchButtons();});
+for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry'])Hooks.on(hook,journal=>{if(isMapJournal(journal))refreshLaunchButtons();});

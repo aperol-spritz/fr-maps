@@ -67,13 +67,13 @@ try {
   await login(page,server);await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'gem-maps':true}));await page.reload();
   await page.waitForFunction(()=>game.ready&&game.modules.get('gem-maps')?.active);await guard(page,server);
   const expected=journalOperations(JSON.parse(Buffer.from(entries['data/places.json']).toString()));
-  async function compare() {
+  async function compare(maps=0) {
     const result=await page.evaluate(async()=>{
       const pack=game.packs.get('gem-maps.city'),journals=await pack.getDocuments(),links=[];
       for(const journal of journals)for(const page of journal.pages)for(const match of page.text.content.matchAll(/@UUID\[([^\]]+)\]/g))links.push(match[1]);
-      return {worldJournals:game.journal.size,locked:pack.locked,journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
+      return {worldJournals:game.journal.filter(j=>!j.flags['gem-maps']?.map).length,mapJournals:game.journal.filter(j=>j.flags['gem-maps']?.map).length,locked:pack.locked,journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
     });
-    assert.equal(result.worldJournals,0,'No startup import');assert.equal(result.locked,true);assert.equal(result.journals.length,audit.journals);assert.equal(result.resolved,true);
+    assert.equal(result.worldJournals,0,'No startup import');assert.equal(result.mapJournals,maps,'A map journal appears with the first change only');assert.equal(result.locked,true);assert.equal(result.journals.length,audit.journals);assert.equal(result.resolved,true);
     for(const journal of result.journals) {
       const source=expected.find(r=>r.key==='!journal!'+journal.id).value;assert.equal(journal.name,source.name);assert.deepEqual(journal.pages.map(p=>p.id),source.pages);
       for(const page of journal.pages) {const source=expected.find(r=>r.key===`!journal.pages!${journal.id}.${page.id}`).value;assert.equal(page.name,source.name);assert.equal(page.type,source.type);assert.equal(page.sort,source.sort);assert.equal(page.text.content,source.text.content);assert.equal(page.text.format,source.text.format);}
@@ -104,7 +104,7 @@ try {
     const areaDefaults=await page.evaluate(async()=>{
       const {accessiblePlaces}=await import('/modules/gem-maps/state.mjs');
       const source=await (await fetch('/modules/gem-maps/data/places.json')).json();
-      return accessiblePlaces(source,'modules/gem-maps/assets/neverwinter.webp',[]).filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color,size:p.size}));
+      return accessiblePlaces(source,'modules/gem-maps/assets/neverwinter.webp').filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color,size:p.size}));
     });
     for(const actual of areaDefaults){const source=portablePlaces.find(p=>p.id===actual.id);assert.deepEqual(actual,{id:source.id,x:source.x,y:source.y,color:source.color,size:source.size});}
     const defaults=await page.evaluate(async()=>{
@@ -119,19 +119,17 @@ try {
     // Existing world records without an image inherit the new bundled default;
     // an explicit empty image remains an intentional removal.
     assert.deepEqual(await page.evaluate(async source=>{
-      const {accessiblePlaces,recordFor}=await import('/modules/gem-maps/state.mjs');
-      const map='modules/gem-maps/assets/neverwinter.webp',next=foundry.utils.deepClone(game.settings.get('gem-maps','atlasState'));
-      const record=recordFor(source,map);delete record.asset;next.maps[map]={points:{[source.id]:record},ownership:{default:0}};
-      await game.settings.set('gem-maps','atlasState',next);
-      const inherited=accessiblePlaces([source],map,[])[0].asset;
-      next.maps[map].points[source.id].asset='';next.maps[map].points[source.id].x=7;next.maps[map].points[source.id].size=42;next.maps[map].calibration={a:[0,0],b:[10,0],feet:500};await game.settings.set('gem-maps','atlasState',next);
-      const {mapState}=await import('/modules/gem-maps/state.mjs');const place=accessiblePlaces([source],map,[])[0];
+      const {accessiblePlaces,recordFor,updateMap,mapState}=await import('/modules/gem-maps/state.mjs'),map='modules/gem-maps/assets/neverwinter.webp';
+      await updateMap(map,current=>{const record=recordFor(source,map);delete record.asset;current.points[source.id]=record;});
+      const inherited=accessiblePlaces([source],map)[0].asset;
+      await updateMap(map,current=>{Object.assign(current.points[source.id],{asset:'',x:7,size:42});current.calibration={a:[0,0],b:[10,0],feet:500};});
+      const place=accessiblePlaces([source],map)[0];
       return [inherited,place.asset,place.x,place.size,mapState(map).calibration.feet];
     },pinSources[0]),[pinSources[0].asset,'',7,42,500]);
     await page.locator('.nw-atlas [data-close]').click();report.checks.push('journal-GIF-renders','six-default-pin-GIFs-load','existing-record-image-default-and-explicit-removal');
   }
   for(const item of audit.media)if(item.path!=='embedded data URI')assert.equal((await page.request.get(env.baseURL+'/'+item.path)).ok(),true);
-  await page.reload();await page.waitForFunction(()=>game.ready);await compare();
+  await page.reload();await page.waitForFunction(()=>game.ready);await compare(pinSources.length?1:0);
   await page.evaluate(()=>game.packs.get('gem-maps.city').render(true));
   await page.locator(`[data-entry-id="${first._id}"]`).first().waitFor();
   if(!designOnly){

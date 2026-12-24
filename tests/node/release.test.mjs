@@ -37,7 +37,7 @@ test('release manifest comes from tag, preserves source identity and exact compa
 });
 test('ZIP has manifest at root, original assets, runtime imports, only fresh compendium, no local/audit data',async()=>{
   const {entries}=verifyArchive(manifestBytes,zipBytes,{tag,repository,sha});assert.equal(Buffer.compare(Buffer.from(entries['module.json']),manifestBytes),0);
-  for(const name of ['atlas.mjs','backup.mjs','id.mjs','migration.mjs','layers.mjs','atlas.css','lang/uk-ui.json','data/places.json','assets/evernight.jpg'])assert.ok(entries[name],name);
+  for(const name of ['atlas.mjs','backup.mjs','id.mjs','migration.mjs','storage.mjs','records.mjs','rich-text.mjs','layers.mjs','atlas.css','lang/uk-ui.json','data/places.json','assets/evernight.jpg'])assert.ok(entries[name],name);
   assert.equal(sha256(entries['assets/evernight.jpg']),sha256(await fs.readFile(path.join(ROOT,'assets/evernight.jpg'))));
   const media=JSON.parse(await fs.readFile(path.join(ROOT,'data/pin-media-provenance.json'))).media;
   for(const item of media)assert.equal(sha256(entries[item.path.replace('modules/gem-maps/','')]),item.sha256,'Uploaded GIF bytes preserved in final release ZIP: '+item.id);

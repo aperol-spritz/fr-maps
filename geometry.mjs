@@ -2,7 +2,7 @@ import {ID} from './id.mjs';
 import {confirmUI,tr} from './i18n.mjs';
 import {formDialog} from './access.mjs';
 import {showFloatingDialog} from './window.mjs';
-import {BUNDLED_MAP,mapState,patchPoint,removePoint,updateMap,copy} from './state.mjs';
+import {BUNDLED_MAP,mapState,mapSettingsOf,patchPoint,removePoint,updateMap,copy} from './state.mjs';
 import {labelDefaults,applyLabelStyle} from './label-style.mjs';
 import {distanceText,walkingText} from './travel.mjs';
 const NS='http://www.w3.org/2000/svg';
@@ -129,8 +129,8 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
         const value=name=>metadata.querySelector('[name='+name+']').value.trim();
         if(!value('areaRu') || !value('areaUk') || !value('areaEn'))throw Error('Заполните названия RU, UA и English');
         if(place.category==='district' && value('areaCategory')!=='district' &&
-          (Object.values(mapState(map).points).some(p=>p.district===place.id) || game.journal.some(j=>j.getFlag(ID,'point')?.district===place.id)))throw Error('Сначала выберите другой район для связанных локаций');
-        Object.assign(patch,{ru:{...place.ru,name:value('areaRu')},uk:{...place.uk,name:value('areaUk')},en:value('areaEn'),category:value('areaCategory'),
+          Object.values(mapState(map).points).some(p=>p.district===place.id))throw Error('Сначала выберите другой район для связанных локаций');
+        Object.assign(patch,{ru:{name:value('areaRu'),text:place.ru.text ?? ''},uk:{name:value('areaUk'),text:place.uk.text ?? ''},en:value('areaEn'),category:value('areaCategory'),
         x:points.reduce((sum,p)=>sum+p[0],0)/points.length,y:points.reduce((sum,p)=>sum+p[1],0)/points.length});
       }
       await patchPoint(place,map,patch);stop();
@@ -150,7 +150,7 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
       const ui=formDialog('Новая территория','<label>Название RU<input name="ru" required maxlength="160"></label><label>Назва UA<input name="uk" required maxlength="160"></label><label>English name<input name="en" required maxlength="160"></label><label>Тип<select name="category"><option value="district">Район</option><option value="water">Водоём</option><option value="landmark">Область</option></select></label>',async form=>{
         const f=form.elements;
         await start({id:'area-'+foundry.utils.randomID(),area:true,en:f.en.value.trim(),category:f.category.value,
-          ru:{name:f.ru.value.trim(),lore:''},uk:{name:f.uk.value.trim(),lore:''},x:50,y:50,aliases:[]});
+          ru:{name:f.ru.value.trim(),text:''},uk:{name:f.uk.value.trim(),text:''},x:50,y:50,aliases:[]});
       });ui.show();
     },remove:id=>removePoint(id,map)};
 }
@@ -169,7 +169,7 @@ export function ruler(el,stage,viewport,img,map,getMap,onMode) {
   button.classList.add('nw-ruler-primary');
   let active=false,layer,result,points=[],cancel,calibrating=false;
   const language=()=>game.settings.get(ID,'language');
-  const calibration=()=>mapState(map).calibration ?? (map===BUNDLED_MAP?printedScale:null);
+  const calibration=()=>mapSettingsOf(map).calibration ?? (map===BUNDLED_MAP?printedScale:null);
   function scale() {const data=calibration();if(!data)return null;const dx=(data.b[0]-data.a[0])*img.naturalWidth/100,dy=(data.b[1]-data.a[1])*img.naturalHeight/100;return data.feet/Math.hypot(dx,dy);}
   function paint() {
     layer?.remove();result?.remove();layer=svg(stage,'nw-ruler-layer');

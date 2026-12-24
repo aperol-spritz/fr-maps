@@ -1,4 +1,5 @@
-// Upgrade from the pre-0.21.0 package ID in a disposable Foundry world.
+// Upgrade from the pre-0.21.0 package ID and shared setting to map journals
+// in a disposable Foundry world, followed by the journal-based workflows.
 // Usage: node tests/migration.mjs build/local-…/module.zip
 // ATLAS_MIGRATION_FIXTURE may point to a JSON list of {key,value,user} rows
 // copied from a real world; that file must stay outside the repository.
@@ -14,12 +15,16 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {unzipSync} from 'fflate';
 import {environment} from './environment.mjs';
 import {login} from './foundry-helpers.mjs';
+import {journalFlow} from './journal-flow.mjs';
 import {playwright} from '../../gem/tools/integration/server.mjs';
 
 const ID='gem-maps',OLD='neverwinter-atlas',MAP='modules/gem-maps/assets/neverwinter.webp',OLD_MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const OWN='oldWorkshop00001';
 const synthetic=[
   {key:OLD+'.atlasState',value:JSON.stringify({version:7,maps:{[OLD_MAP]:{color:'#123456',size:30,ownership:{default:2},calibration:{a:[0,0],b:[10,0],feet:500},points:{
-    castle:{id:'castle',custom:false,map:OLD_MAP,x:12,y:34,en:'Castle',category:'landmark',asset:'modules/neverwinter-atlas/assets/journals/pins/castle.gif',ownership:{default:2},ru:{name:'Замок',lore:'Текст кампании'},uk:{name:'Замок',lore:'Текст кампанії'}}}}}})},
+    castle:{id:'castle',custom:false,map:OLD_MAP,x:12,y:34,en:'Castle',category:'landmark',asset:'modules/neverwinter-atlas/assets/journals/pins/castle.gif',ownership:{default:2},ru:{name:'Замок',lore:'Текст кампании'},uk:{name:'Замок',lore:'Текст кампанії'}},
+    ['custom-'+OWN]:{id:'custom-'+OWN,custom:true,map:OLD_MAP,x:27,y:69,en:'Old Workshop',category:'shop',ownership:{default:0},ru:{name:'Старая мастерская',lore:'Вывеска <с молотом>'},uk:{name:'Старая мастерская',lore:''}},
+    'area-cove':{id:'area-cove',area:true,custom:true,map:OLD_MAP,x:50,y:50,en:'Cove',category:'water',ownership:{default:0},ru:{name:'Бухта',lore:'Тихая вода'},uk:{name:'Затока',lore:''},shape:{points:[[45,45],[55,45],[55,55]],color:'#2266aa',opacity:.2,hidden:false}}}}}})},
   {key:OLD+'.baseMap',value:'""'},
   {key:OLD+'.drawings',value:JSON.stringify({[OLD_MAP]:[{id:'strokeA',points:[[10,10],[20,20]],color:'#b12e21',width:3,group:''}]}),user:true}
 ];
@@ -57,34 +62,51 @@ try {
   const keyM=async page=>{await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await page.locator('.nw-atlas').waitFor();};
   const gm=await open();await login(gm,server);
   // Previous data exists before the renamed module is enabled for the first time.
-  await gm.evaluate(async({rows,OLD})=>{
+  await gm.evaluate(async({rows,OLD,OWN})=>{
     for(const row of rows)await Setting.implementation.create({key:row.key,value:row.value,user:row.user?game.user.id:null});
-    await JournalEntry.create({name:'Старая мастерская',ownership:{default:0},flags:{[OLD]:{point:{map:'modules/'+OLD+'/assets/neverwinter.webp',x:26,y:68,name:'Старая мастерская',en:'Old Workshop',category:'landmark'}}},pages:[{name:'Запись',type:'text',text:{format:1,content:'<p>Секрет</p>'}}]});
+    await JournalEntry.create({_id:OWN,name:'Старая мастерская',ownership:{default:0},flags:{[OLD]:{point:{map:'modules/'+OLD+'/assets/neverwinter.webp',x:26,y:68,name:'Старая мастерская',en:'Old Workshop',category:'landmark'}}},pages:[{name:'Запись',type:'text',sort:1,text:{format:1,content:'<p>Секрет</p>'}},{name:'План',type:'image',sort:2,src:'icons/svg/mystery-man.svg'}]},{keepId:true});
     localStorage.setItem(OLD+'.language',JSON.stringify('uk'));
     await game.settings.set('core','moduleConfiguration',{'gem-maps':true});
-  },{rows,OLD});
+  },{rows,OLD,OWN});
   const start=async()=>{await gm.reload();await gm.waitForFunction(()=>game.ready&&game.modules.get('gem-maps')?.active);await keyM(gm);await gm.locator('.nw-pin').first().waitFor();};
   await start();await gm.locator('.nw-atlas [data-close]').click();
-  const read=()=>gm.evaluate(({ID,OLD})=>{const all=game.settings.storage.get('world').contents,pick=id=>Object.fromEntries(all.filter(d=>d.key.startsWith(id+'.')).map(d=>[d.key.slice(id.length+1),d._source.value]));return {next:pick(ID),old:pick(OLD),language:game.settings.get(ID,'language'),journals:game.journal.map(j=>j.flags)};},{ID,OLD});
+  const read=()=>gm.evaluate(async({ID,OLD})=>{
+    const {mapState}=await import('/modules/gem-maps/state.mjs');
+    const all=game.settings.storage.get('world').contents,pick=id=>Object.fromEntries(all.filter(d=>d.key.startsWith(id+'.')).map(d=>[d.key.slice(id.length+1),d._source.value]));
+    const maps=game.journal.filter(j=>j.flags[ID]?.map).map(j=>j.toObject());
+    return {next:pick(ID),old:pick(OLD),language:game.settings.get(ID,'language'),own:game.journal.filter(j=>j.flags[OLD]).map(j=>j.toObject()),maps,states:Object.fromEntries(maps.map(j=>[j.flags[ID].map.image,mapState(j.flags[ID].map.image)]))};
+  },{ID,OLD});
+  const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const first=await read();
   for(const row of rows){
     const key=row.key.slice(OLD.length+1);
     assert.equal(first.old[key],row.value,'Old record untouched: '+key);
-    const actual=JSON.parse(first.next[key]),expected=renamed(row.value);
-    if(key==='atlasState'){
-      // Opening the map as GM may add newly bundled paragraphs; authored values must survive.
-      for(const [map,state]of Object.entries(expected.maps)){
-        for(const field of Object.keys(state).filter(k=>k!=='points'))assert.deepEqual(actual.maps[map][field],state[field],map+' '+field);
-        assert.deepEqual(Object.keys(actual.maps[map].points).sort(),Object.keys(state.points).sort());
-        for(const [id,point]of Object.entries(state.points))for(const field of ['x','y','color','size','asset','ownership'])assert.deepEqual(actual.maps[map].points[id][field],point[field],id+'.'+field);
-        for(const [id,point]of Object.entries(state.points))for(const language of ['ru','uk'])assert.equal(actual.maps[map].points[id][language].lore,point[language].lore,id+' prose');
-        report.points=Object.keys(state.points).length;
-      }
-    }else assert.deepEqual(actual,expected,key);
+    assert.deepEqual(JSON.parse(first.next[key]),renamed(row.value),key);
     assert.ok(!first.next[key].includes('modules/'+OLD+'/'),'No old paths: '+key);
   }
-  assert.equal(first.language,'uk');assert.equal(first.journals[0][ID].point.map,MAP);assert.equal(first.journals[0][OLD].point.map,OLD_MAP);
-  report.checks.push('world-user-client-settings-and-journal-flags-copied','old-records-untouched');
+  const saved=renamed(rows.find(row=>row.key.endsWith('.atlasState')).value).maps,ownId='custom-'+OWN;
+  assert.deepEqual(Object.keys(first.states).sort(),[...new Set([...Object.keys(saved),MAP])].sort(),'One journal per map');
+  for(const [map,state]of Object.entries(saved)){
+    const actual=first.states[map];
+    for(const field of Object.keys(state).filter(k=>k!=='points'))assert.deepEqual(actual[field],state[field],map+' '+field);
+    assert.deepEqual(Object.keys(actual.points).sort(),[...new Set([...Object.keys(state.points),...(map===MAP?[ownId]:[])])].sort());
+    for(const [id,point]of Object.entries(state.points)){
+      const page=actual.points[id];
+      for(const field of ['x','y','asset','shape','category','en','regionLabel','regionOrder'])if(point[field]!==undefined)assert.deepEqual(page[field],point[field],id+'.'+field);
+      for(const field of ['color','size'])assert.equal(page[field] ?? null,point[field] ?? null,id+'.'+field);
+      assert.deepEqual(page.ownership,point.ownership,id+' access');
+      for(const language of ['ru','uk']){
+        assert.equal(page[language].name,point[language].name,id+' name');
+        for(const text of ['lore','description','details','services','organizations','reconstruction'].map(field=>point[language][field]).filter(Boolean))assert.ok(page[language].text.replaceAll('&nbsp;',' ').includes(escape(text)),id+' '+language+' prose');
+      }
+    }
+  }
+  report.points=Object.keys(first.states[MAP].points).length;
+  // An own location keeps its marker, notes and further pages; its journal stays.
+  const city=first.maps.find(j=>j.flags[ID].map.image===MAP),notes=city.pages.filter(p=>p.flags[ID]?.notesFor===ownId);
+  assert.equal(first.states[MAP].points[ownId].notes,'<p>Секрет</p>');assert.deepEqual(notes.map(p=>[p.type,p.ownership.default]),[['text',0],['image',0]]);
+  assert.equal(first.own.length,1);assert.equal(first.own[0].pages.length,2);assert.equal(first.own[0].flags[OLD].point.map,OLD_MAP);
+  assert.equal(first.language,'uk');report.checks.push('settings-copied-and-maps-became-journals','texts-access-shapes-and-own-locations-kept','old-records-untouched');
   await start();
   const second=await read();assert.deepEqual(second,first,'Second start changes nothing');report.checks.push('second-start-idempotent');
   const atlas=gm.locator('.nw-atlas');
@@ -101,22 +123,7 @@ try {
   const strokeCount=()=>gm.evaluate(({ID,MAP})=>(game.settings.get(ID,'drawings')[MAP]??[]).length,{ID,MAP});
   await gm.evaluate(({ID,MAP})=>game.settings.set(ID,'drawings',{[MAP]:[{id:'saved',points:[[10,10],[20,20]],color:'#b12e21',width:3,group:''}]}),{ID,MAP});
   await atlas.locator('.nw-viewport').focus();await gm.keyboard.press('Control+z');await gm.waitForTimeout(500);assert.equal(await strokeCount(),1);report.checks.push('undo-keeps-earlier-strokes');
-  // Backups made by the previous package version remain readable.
-  const restored=await gm.evaluate(async({MAP})=>{const {snapshot,readBackup,validateBackup}=await import('/modules/gem-maps/backup.mjs');const text=JSON.stringify(snapshot(MAP)).replaceAll('gem-maps','neverwinter-atlas');return validateBackup(readBackup(text),MAP).format;},{MAP});
-  assert.equal(restored,ID);report.checks.push('old-backup-files-accepted');
-  await atlas.locator('.nw-pin[data-place="castle"]').click();await shot(gm,'gm-location');
-  await atlas.locator('[data-settings]').click();await shot(gm,'gm-settings');await gm.locator('.nw-settings [data-cancel]').click();
-  const shown=await gm.evaluate(({ID,MAP})=>{const points=game.settings.get(ID,'atlasState').maps[MAP].points;return points.castle?'castle':Object.values(points).find(p=>p.keepMarker||!(p.shape?.points?.length>=3)).id;},{ID,MAP});
-  // Player: closed map, then live publication without reloading.
-  const user=await gm.evaluate(async({ID,MAP})=>{const [u]=await User.createDocuments([{name:'Reader',role:CONST.USER_ROLES.PLAYER}]);const s=foundry.utils.deepClone(game.settings.get(ID,'atlasState'));s.maps[MAP].ownership={default:0};await game.settings.set(ID,'atlasState',s);return u.name;},{ID,MAP});
-  const player=await open();await login(player,server,{user,gm:false});
-  await player.locator('.user-config [data-action=close]').click({timeout:10000}).catch(()=>{});
-  await player.locator('body').click({position:{x:500,y:20}});await player.keyboard.press('KeyM');await player.waitForTimeout(500);assert.equal(await player.locator('.nw-atlas').count(),0);
-  await gm.evaluate(async({ID,MAP,shown})=>{const s=foundry.utils.deepClone(game.settings.get(ID,'atlasState')),m=s.maps[MAP];m.ownership={default:2};for(const [id,p]of Object.entries(m.points))p.ownership={default:id===shown?2:0};await game.settings.set(ID,'atlasState',s);},{ID,MAP,shown});
-  await player.waitForFunction(({ID,MAP})=>game.settings.get(ID,'atlasState').maps[MAP].ownership.default===2,{ID,MAP});
-  await keyM(player);await player.locator(`.nw-pin[data-place="${shown}"]`).waitFor();assert.equal(await player.locator('.nw-pin').count(),1);
-  await player.locator(`.nw-pin[data-place="${shown}"]`).click();await shot(player,'player-map');report.checks.push('player-sees-only-published-location');
-  report.hiddenPointsInPlayerClient=await player.evaluate(({ID,MAP})=>Object.values(game.settings.get(ID,'atlasState').maps[MAP].points).filter(p=>p.ownership.default===0).length,{ID,MAP});
+  await journalFlow({gm,atlas,open,login,server,shot,keyM,report,rows,OWN,renamedState:saved});
   assert.deepEqual(errors,[]);report.status='passed';
 } finally {
   await browser?.close();if(child&&child.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}await log?.close();

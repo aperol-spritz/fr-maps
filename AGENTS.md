@@ -18,6 +18,16 @@ preferences once and never edits the old records. Check it with
 `node tests/migration.mjs <zip>` (synthetic data by default). Never commit data
 copied from a real world. The module is a neutral map tool: Neverwinter is
 content, so shared UI and descriptions must not assume that setting.
+
+Since 0.22.0 a map is a world JournalEntry (`flags.gem-maps.map`), a location is
+its page (`flags.gem-maps.point`, RU text in `text.content`, access in page
+ownership) and GM notes are a separate closed page (`flags.gem-maps.notesFor`).
+Only `storage.mjs` knows this layout: read through `mapState`, write through
+`updateMap`, which saves the difference as one batch. A page owner may write any
+page flag, so everything read from pages passes `clean()` and every text is
+sanitised by `rich-text.mjs`. The world setting `atlasState` is a read-only
+leftover of older versions; never delete it. Foundry sends closed pages to every
+client, so nothing here is a secret store.
 `tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and

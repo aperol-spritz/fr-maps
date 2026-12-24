@@ -1,3 +1,4 @@
+import {mapJournals} from './map-state.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,7 +29,7 @@ export async function designFlow(page,report,screenshots){
   await open();await atlas.locator('[data-lang=ru]').click();
   assert.equal(await atlas.getAttribute('data-design'),'classic');
   assert.equal(await menu.evaluate(el=>el.previousElementSibling.hasAttribute('data-settings')&&el.nextElementSibling.dataset.lang==='ru'),true,'Palette menu between settings and RU');
-  const state=await page.evaluate(ID=>JSON.stringify(game.settings.get(ID,'atlasState')),ID);
+  const state=JSON.stringify(await mapJournals(page));
   assert.equal(await page.evaluate(ID=>game.settings.settings.get(ID+'.design').scope,ID),'client');
   await atlas.locator('input[type=search]').fill('Scar Keep');
   await atlas.locator('nav [data-list-place=scar-keep]').click();
@@ -79,7 +80,7 @@ export async function designFlow(page,report,screenshots){
   await atlas.locator('[data-lang=ru]').click();await choose('classic');
   assert.match(await atlas.evaluate(el=>getComputedStyle(el,'::before').borderImageSource),/parchment\.png/);
   await atlas.locator('[data-close]').click();await atlas.waitFor({state:'detached'});await open();await selected('classic');
-  assert.equal(await page.evaluate(ID=>JSON.stringify(game.settings.get(ID,'atlasState')),ID),state,'Design never changes map/world content');
+  assert.equal(JSON.stringify(await mapJournals(page)),state,'Design never changes map/world content');
   await atlas.locator('[data-close]').click();await atlas.waitFor({state:'detached'});
   report.design={geometry:{normal,maximized,compact}};
   report.checks.push('design-menu-between-settings-and-RU','opening-menu-preserves-design','design-menu-selected-checkmark','design-menu-keyboard-choice-Escape-outside-dismiss','design-identical-frame-content-map-geometry-normal-maximized-compact','design-preserves-selection-search-zoom','design-client-only-persists-reopen-reload','design-menu-RU-UA','classic-restored-world-content-unchanged');

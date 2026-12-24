@@ -1,10 +1,11 @@
+import {readMap,replaceMap,waitForPoint} from './map-state.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {login} from './foundry-helpers.mjs';
 export async function locationPanel(page,report,server,screenshots){
  const ID='gem-maps',map='modules/gem-maps/assets/neverwinter.webp';
- const original=await page.evaluate(ID=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),ID);
+ const original=await readMap(page,map);
  const players=await page.evaluate(async()=>{const users=await User.createDocuments([{name:'Panel Reader',role:CONST.USER_ROLES.PLAYER},{name:'Panel Excluded',role:CONST.USER_ROLES.PLAYER}]);return users.map(u=>u.id);});
  const atlas=page.locator('.nw-atlas'),settings=page.locator('.nw-settings');let readerContext,blockedContext;
  await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();await atlas.locator('[data-lang=ru]').click();
@@ -34,7 +35,7 @@ export async function locationPanel(page,report,server,screenshots){
   await closeJournals();await select('castle');
   await page.evaluate(async({ID,map})=>{const {patchPoint}=await import('/modules/gem-maps/state.mjs');const source=(await(await fetch('/modules/gem-maps/data/places.json')).json()).find(p=>p.id==='castle');await patchPoint(source,map,{ownership:{default:2}});},{ID,map});
   const eye=card.locator('.nw-card-access');
-  for(const [level,color]of [[3,'owner'],[0,'none'],[2,'view']]){await eye.click({button:'right'});await page.waitForFunction(({ID,map,level})=>game.settings.get(ID,'atlasState').maps[map].points.castle.ownership.default===level,{ID,map,level});assert.equal(await eye.getAttribute('data-access'),color);assert.equal(await atlas.locator('.nw-pin[data-place=castle] .nw-access-icon').getAttribute('data-access'),color);}
+  for(const [level,color]of [[3,'owner'],[0,'none'],[2,'view']]){await eye.click({button:'right'});await waitForPoint(page,map,'castle','point?.ownership.default===data',level);assert.equal(await eye.getAttribute('data-access'),color);assert.equal(await atlas.locator('.nw-pin[data-place=castle] .nw-access-icon').getAttribute('data-access'),color);}
   assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),false);
   await eye.dblclick();assert.equal(await settings.locator('[data-user=default]').inputValue(),'2');await settings.locator(`[data-user="${players[1]}"]`).selectOption('0');await settings.locator('[type=submit]').click();await settings.waitFor({state:'detached'});assert.equal(await eye.getAttribute('data-access'),'partial');
   // Check the published reader, marker and loss of access in independent clients.
@@ -45,10 +46,10 @@ export async function locationPanel(page,report,server,screenshots){
     // Independent clients may still be consuming the preceding setting update.
     // Assert their effective grants before testing the resulting marker UI.
     try {
-      await client.waitForFunction(({ID,map,expected})=>{const value=game.settings.get(ID,'atlasState').maps[map],grants=value?.points.castle?.ownership;return Number(value?.ownership.default)===2&&Number(grants?.[game.user.id]??grants?.default??0)===expected;},{ID,map,expected});
+      await waitForPoint(client,map,'castle','map.ownership.default===2&&Number(point?.ownership[game.user.id]??point?.ownership.default??0)===data',expected);
     } catch (error) {
-      report.playerAccess=await client.evaluate(({ID,map,expected})=>{
-        const value=game.settings.get(ID,'atlasState').maps[map],grants=value?.points.castle?.ownership;
+      report.playerAccess=await client.evaluate(async({ID,map,expected})=>{
+        const value=(await import('/modules/gem-maps/state.mjs')).mapState(map),grants=value.points.castle?.ownership;
         return {user:game.user.name,expected,mapGrant:value?.ownership.default,markerGrant:grants?.[game.user.id]??grants?.default};
       },{ID,map,expected}).catch(()=>null);
       throw error;
@@ -65,20 +66,20 @@ export async function locationPanel(page,report,server,screenshots){
   await atlas.locator('input[type=search]').fill('');
   await atlas.screenshot({path:path.join(evidence,'selected-card.png')});
   await atlas.locator('input[type=search]').fill('Castle Never');
-  await eye.click({button:'right'});await page.waitForFunction(({ID,map})=>game.settings.get(ID,'atlasState').maps[map].points.castle.ownership.default===3,{ID,map});assert.equal(await eye.getAttribute('data-access'),'partial');
+  await eye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===3');assert.equal(await eye.getAttribute('data-access'),'partial');
   await eye.dblclick();assert.equal(await settings.locator(`[data-user="${players[1]}"]`).inputValue(),'0');await settings.locator('[data-cancel]').click();
   await card.locator('[data-point-settings]').click();assert.equal(await settings.locator('[data-permissions]').count(),0);await settings.locator('[data-cancel]').click();
   // The pin eye has the same independent gestures and must not select/drag it.
   const pinEye=atlas.locator('.nw-pin[data-place=castle] .nw-access-icon');await pinEye.dblclick();await settings.waitFor();await settings.locator('[data-cancel]').click();
   await reader.locator('.nw-atlas [data-open-journal]').click();await reader.locator('.nw-public-reader').waitFor();
-  await pinEye.click({button:'right'});await page.waitForFunction(({ID,map})=>game.settings.get(ID,'atlasState').maps[map].points.castle.ownership.default===0,{ID,map});assert.equal(await eye.getAttribute('data-access'),'none');assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),true);
+  await pinEye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===0');assert.equal(await eye.getAttribute('data-access'),'none');assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),true);
   await reader.locator('.nw-pin[data-place=castle]').waitFor({state:'detached'});assert.equal(await reader.locator('.nw-atlas article').isVisible(),false);
   await reader.locator('.nw-public-reader').waitFor({state:'detached'});
   report.checks.push('location-card-frame-and-title-hover','list-double-click-opens-exact-journal-page','blank-map-right-click-clears-selection','eye-default-view-owner-hide-cycle','partial-player-access-is-yellow','eye-manual-access-and-pin-gestures','gear-does-not-edit-access','quick-cycle-preserves-individual-exceptions','independent-player-reader-gets-expanded-lore','excluded-player-has-no-marker','revocation-removes-player-marker-and-card');
  } finally{
   if(await settings.count())await settings.locator('[data-cancel]').click();
   await readerContext?.close();await blockedContext?.close();
-  await page.evaluate(async({ID,original,players})=>{await game.settings.set(ID,'atlasState',original);for(const id of players)await game.users.get(id)?.delete();},{ID,original,players});
+  await page.evaluate(async({players})=>{for(const id of players)await game.users.get(id)?.delete();},{players});await replaceMap(page,map,original);
   await atlas.locator('[data-close]').click();
  }
 }

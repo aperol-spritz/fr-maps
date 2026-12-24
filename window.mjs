@@ -28,7 +28,9 @@ export function showFloatingDialog(dialog) {
       const finish=()=>{header.onpointermove=null;header.onpointerup=null;header.onpointercancel=null;if(header.hasPointerCapture(event.pointerId))header.releasePointerCapture(event.pointerId);};
       header.onpointerup=finish;header.onpointercancel=finish;
     };
-    dialog.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();dialog.close();}});
+    dialog.addEventListener('keydown',event=>{event.stopPropagation();
+      // Escape inside a text editor must not throw away the unsaved text.
+      if(event.key==='Escape' && !event.target.closest('prose-mirror')){event.preventDefault();dialog.close();}});
   }
   if(!dialog.open)dialog.show();
   if(!dialog.style.left) {

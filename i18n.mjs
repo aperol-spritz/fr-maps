@@ -26,7 +26,7 @@ const sources=new WeakMap(),attributes=new WeakMap(),watched=new WeakMap();
 export function translateUI(root,language=uiLanguage()){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
   while((node=walker.nextNode())){
-    if(node.parentElement?.closest('textarea,script,style,nav,.nw-summary,.nw-period,.nw-era,.nw-position-status,.nw-services,.nw-organizations p,.nw-region-label,.nw-region-label-preview,.nw-character,.nw-public-reader p,[data-no-translate]') || node.parentElement?.hasAttribute('data-no-translate-text'))continue;
+    if(node.parentElement?.closest('textarea,prose-mirror,script,style,nav,.nw-summary,.nw-period,.nw-era,.nw-position-status,.nw-services,.nw-organizations p,.nw-region-label,.nw-region-label-preview,.nw-character,.nw-public-reader p,[data-no-translate]') || node.parentElement?.hasAttribute('data-no-translate-text'))continue;
     const before=sources.get(node),source=before && node.data===before.last?before.source:node.data,value=tr(source,language);sources.set(node,{source,last:value});if(node.data!==value)node.data=value;
   }
   for(const el of [root,...root.querySelectorAll('[title],[aria-label],[placeholder]')])for(const key of ['title','aria-label','placeholder'])if(el.hasAttribute(key)){

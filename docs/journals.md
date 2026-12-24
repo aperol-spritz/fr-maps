@@ -41,9 +41,9 @@ location records without an image; an explicit empty image remains a removal.
 All existing module assets, including the atlas maps, remain in the ZIP.
 
 Version 0.18.0 also captures authored point coordinates/styles and ruler
-calibration. `defaults.mjs` provides portable map defaults, while existing world
-settings override them. Each compiled page carries its canonical location data
-in `flags.neverwinter-atlas.location`; journal flags carry the map defaults.
+calibration. `defaults.mjs` provides portable map defaults, while the map journal
+of a world (0.22.0+, see `storage.mjs`) overrides them. Each compiled page carries its canonical location data
+in `flags.gem-maps.location`; journal flags carry the map defaults.
 This preserves authored map data in the compendium without a startup world
 import. The successful authoring baseline is recorded separately in
 `data/atlas-sync-baseline.json` and is excluded from the installable ZIP.

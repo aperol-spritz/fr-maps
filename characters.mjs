@@ -1,10 +1,11 @@
 import {knownMap} from './layers.mjs';
+import {mapJournal} from './storage.mjs';
 import {tr} from './i18n.mjs';
-import {ID,mapPath,mapState,state,permission,primaryGM,updateMap,authenticatedRequest,copy} from './state.mjs';
+import {ID,mapSettingsOf,permission,primaryGM,updateMap,authenticatedRequest,copy} from './state.mjs';
 import {formDialog} from './access.mjs';
 import {draggablePin} from './map-art.mjs';
 const owner=(actor,user=game.user)=>Boolean(actor?.testUserPermission(user,'OWNER'));
-const allowedPlace=(map,user=game.user)=>user.isGM || (permission(mapState(map).ownership,user)>=2 && mapState(map).allowCharacters);
+const allowedPlace=(map,user=game.user)=>user.isGM || (permission(mapSettingsOf(map).ownership,user)>=2 && mapSettingsOf(map).allowCharacters);
 function mutate(current,request,user) {
   const actor=game.actors.get(request.actorId);if(!actor || actor.type!=='character')throw Error('Выберите персонажа мира');
   if(!user.isGM && (permission(current.ownership,user)<2 || !owner(actor,user)))throw Error('Нет владения этим персонажем');
@@ -25,7 +26,7 @@ export function changeCharacter(map,action,actorId,x,y) {
 export function registerCharacters(){
   Hooks.on('updateUser',(user,changes,options,author)=>{
     if(!game.user.isGM || primaryGM()?.id!==game.user.id || author!==user.id || !foundry.utils.hasProperty(changes,'flags.'+ID+'.characterRequest'))return;
-    const request=user.getFlag(ID,'characterRequest');if(!request || !state().maps[request.map] || !knownMap(request.map) || typeof request.nonce!=='string'||request.nonce.length>64)return;
+    const request=user.getFlag(ID,'characterRequest');if(!request || typeof request.map!=='string' || !mapJournal(request.map) || !knownMap(request.map) || typeof request.nonce!=='string'||request.nonce.length>64)return;
     updateMap(request.map,current=>{
       let error;try{mutate(current,request,user);}catch(e){error=e.message;}
       (current.requestAcks ??= {})[user.id]={nonce:request.nonce,error:error ?? null};
@@ -48,11 +49,11 @@ export function characterTools(map,onPlace,onLocate){
   ui.form.elements.characterSearch.oninput=refresh;refresh();
   ui.form.querySelector('[type=submit]').textContent='Поставить на карту';
   if(game.user.isGM){
-    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=Boolean(mapState(map).allowCharacters);check.dataset.allowCharacters='';label.className='nw-check';
+    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=Boolean(mapSettingsOf(map).allowCharacters);check.dataset.allowCharacters='';label.className='nw-check';
     label.append(check,document.createTextNode('Игроки могут размещать своих персонажей'));ui.form.querySelector('[data-character-list]').before(label);
     check.onchange=()=>updateMap(map,current=>{current.allowCharacters=check.checked;}).catch(error=>globalThis.ui.notifications.error(tr(error.message)));
   }
-  for(const record of Object.values(mapState(map).characters ?? {})){
+  for(const record of Object.values(mapSettingsOf(map).characters ?? {})){
     const actor=game.actors.get(record.actorId);const row=document.createElement('div');row.className='nw-character-row';
     const name=document.createElement('span');name.dataset.noTranslate='';name.textContent=actor?.name ?? 'Персонаж недоступен';row.append(name);
     if(actor){const locate=document.createElement('button');locate.type='button';locate.dataset.locateCharacter=actor.id;locate.textContent='Найти на карте';locate.onclick=()=>{onLocate(record);ui.dialog.close();};row.append(locate);}
@@ -65,8 +66,8 @@ export function characterTools(map,onPlace,onLocate){
 }
 export function renderCharacters(stage,map,history){
   stage.querySelectorAll('.nw-character').forEach(e=>e.remove());
-  if(permission(mapState(map).ownership)<2)return;
-  for(const record of Object.values(mapState(map).characters ?? {})){
+  if(permission(mapSettingsOf(map).ownership)<2)return;
+  for(const record of Object.values(mapSettingsOf(map).characters ?? {})){
     const actor=game.actors.get(record.actorId);if(!actor)continue;
     const token=document.createElement('button');token.className='nw-character';token.dataset.character=actor.id;token.setAttribute('aria-label',actor.name);token.title=actor.name;
     Object.assign(token.style,{left:record.x+'%',top:record.y+'%'});
@@ -74,9 +75,9 @@ export function renderCharacters(stage,map,history){
     image.onerror=()=>{image.onerror=null;image.src=foundry.utils.getRoute(actor.img || 'icons/svg/mystery-man.svg');};
     const name=document.createElement('span');name.textContent=actor.name;token.append(name);
     if(game.user.isGM || owner(actor))draggablePin(token,{...record,id:actor.id},map,error=>ui.notifications.error(tr(error.message)),(place,x,y)=>history.perform('character',async()=>{
-      const before=copy(mapState(map).characters?.[actor.id]);if(!before)throw Error('Маркер персонажа удалён');
+      const before=copy(mapSettingsOf(map).characters?.[actor.id]);if(!before)throw Error('Маркер персонажа удалён');
       await changeCharacter(map,'move',actor.id,x,y);
-      return async()=>{const now=mapState(map).characters?.[actor.id];if(!now || Math.abs(now.x-x)>.00001 || Math.abs(now.y-y)>.00001)throw Error('Положение персонажа уже изменено');await changeCharacter(map,'move',actor.id,before.x,before.y);};
+      return async()=>{const now=mapSettingsOf(map).characters?.[actor.id];if(!now || Math.abs(now.x-x)>.00001 || Math.abs(now.y-y)>.00001)throw Error('Положение персонажа уже изменено');await changeCharacter(map,'move',actor.id,before.x,before.y);};
     }));
     token.onclick=event=>{event.stopPropagation();if(actor.testUserPermission(game.user,'LIMITED'))actor.sheet.render({force:true});else ui.notifications.warn(tr('Нет доступа к листу персонажа'));};
     stage.append(token);
