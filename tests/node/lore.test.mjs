@@ -58,7 +58,8 @@ test('every city location has a short summary in each language and a stable comp
 test('historical school and replacement temple share only an overview; unsupported shops stay candidates',async()=>{
   const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url))),get=id=>places.find(p=>p.id===id);
   const academy=get('magic-academy'),temple=get('waukeen-temple');
-  assert.deepEqual([academy.x,academy.y],[temple.x,temple.y]);
+  // Neighbours, not one point: each marker can be clicked.
+  const apart=Math.hypot(academy.x-temple.x,academy.y-temple.y);assert.ok(apart>1&&apart<3);
   assert.ok(academy.related.includes(temple.id)&&temple.related.includes(academy.id));
   for(const place of [academy,temple]){assert.equal(place.position.status,'overview');assert.equal(place.coordinateApproximate,true);}
   // The school is gone; the temple on its site is described as working.
@@ -76,4 +77,12 @@ test('player journals omit development caveats and retain expanded animated-loca
  const pages=journalOperations(places).filter(r=>r.key.startsWith('!journal.pages!')).map(r=>r.value);
  for(const page of pages)assert.doesNotMatch(page.text.content,/Расположение —|Розташування —|Период сведений —|Період відомостей —|подложк|підклад/);
  for(const place of places.filter(p=>p.asset?.endsWith('.gif')))for(const lang of ['ru','uk'])assert.ok(place[lang].description.length>200);
+});
+
+test('markers named on the campaign book map are confirmed and stay where the book puts them',async()=>{
+  // Label or drawn object on page 139, turned so that north is up (percent).
+  const book={castle:[31.5,48.7],justice:[23.7,59.2],knowledge:[48.6,50.6],mask:[12.5,55.6],wyvern:[35,56.6],driftwood:[21.5,44],beached:[18.5,42.5],faces:[42.9,36.9],vellgard:[32.1,29.3],shard:[62.3,24.2],fallen:[76.2,27.3],cloak:[86.9,40.4],tarmalune:[19.5,55.9],wall:[49.8,60],paupers:[42.6,82.8],neverdeath:[48.9,77]};
+  const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url))),get=id=>places.find(p=>p.id===id);
+  for(const [id,[x,y]]of Object.entries(book)){const p=get(id);assert.equal(p.position.status,'confirmed',id);assert.ok(Math.hypot(p.x-x,(p.y-y)*.705)<3,id);}
+  assert.equal(places.filter(p=>p.position.status==='confirmed').length,28);
 });
