@@ -43,7 +43,7 @@ export async function beggarsNestLore(page,report){
   for(const j of journals){assert.equal(j.pages.length,66);const text=id=>j.pages.find(p=>p.key===id).html;
     // The district tells its older history to the GM only.
     assert.match(text('chasm'),j.lang==='ru'?/<section class="secret"[^>]*>.*Гнездо нищих было районом бедноты/:/<section class="secret"[^>]*>.*Гніздо жебраків було районом бідноти/);
-    assert.match(text('paupers'),j.lang==='ru'?/Гнездо нищих было жилым районом/:/Гніздо жебраків було житловим районом/);
+    assert.match(text('paupers'),j.lang==='ru'?/Гнездом нищих, но то было жилым районом/:/Гніздом жебраків, але те було житловим районом/);
     for(const id of ['neverwinter-academy','shining-serpent'])assert.match(text(id),/1451/);
   }
   await page.evaluate(async()=>{for(const app of foundry.applications.instances.values())if(app.document?.documentName==='JournalEntry')await app.close();});

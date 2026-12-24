@@ -60,7 +60,9 @@ test('historical school and replacement temple share only an overview; unsupport
   const academy=get('magic-academy'),temple=get('waukeen-temple');
   assert.deepEqual([academy.x,academy.y],[temple.x,temple.y]);
   assert.ok(academy.related.includes(temple.id)&&temple.related.includes(academy.id));
-  for(const place of [academy,temple]){assert.equal(place.position.status,'overview');assert.equal(place.period.status,'historical');assert.equal(place.coordinateApproximate,true);}
+  for(const place of [academy,temple]){assert.equal(place.position.status,'overview');assert.equal(place.coordinateApproximate,true);}
+  // The school is gone; the temple on its site is described as working.
+  assert.equal(academy.period.status,'historical');assert.equal(temple.period.status,'uncertain');
   assert.notDeepEqual([get('neverwinter-academy').x,get('neverwinter-academy').y],[academy.x,academy.y]);
   assert.ok(get('sand-shop').related.includes('sunken-flagon'));
   const registry=JSON.parse(await fs.readFile(new URL('../../data/forgottenmaps-candidates.json',import.meta.url)));

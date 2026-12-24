@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 
 // Editorial expectations, independent of the journal compiler and source prose.
+// `historical` marks a place that no longer exists in 1492; a place described
+// as working again is not historical even when its sources are old.
 export const loreCases=[
   {id:'starshine',en:'Starshine Academy',ru:'Академия Звёздного сияния',uk:'Академія Зоряного сяйва',fact:{ru:/садоводства/,uk:/садівництва/},era:/1480/,historical:false},
   {id:'blackule-lane',en:'Blackule Lane',ru:'Блэкьюл-лейн',uk:'Блек’юл-лейн',fact:{ru:/Улица района озера/,uk:/Вулиця району озера/},era:/1480/,historical:false},
   {id:'neverwinter-academy',en:'Neverwinter Academy',ru:'Невервинтерская академия',uk:'Невервінтерська академія',fact:{ru:/1372/,uk:/1372/},era:/1372/,historical:true},
   {id:'shining-serpent',en:'Shining Serpent Inn',ru:'Гостиница «Сияющий змей»',uk:'Готель «Сяйний змій»',fact:{ru:/разрушена.*1451/,uk:/зруйновано.*1451/},era:/1451/,historical:true},
-  {id:'board-laid-bare',en:'The Board Laid Bare',ru:'«Накрытый стол»',uk:'«Накритий стіл»',fact:{ru:/не подавали/,uk:/не подавали/},era:/XIV/,historical:true},
-  {id:'sune-park',en:'Sacred Park of Sune',ru:'Священный парк Суны',uk:'Священний парк Суни',fact:{ru:/богини любви и красоты/,uk:/богині кохання та краси/},era:/1492/,historical:false},
+  {id:'board-laid-bare',en:'The Board Laid Bare',ru:'«Накрытый стол»',uk:'«Накритий стіл»',fact:{ru:/не подавали/,uk:/не подавали/},era:/XIV/,historical:false},
+  {id:'sune-park',en:'Sacred Park of Sune',ru:'Священный парк Суны',uk:'Священний парк Суни',fact:{ru:/богине любви и красоты/,uk:/богині кохання та краси/},era:/1492/,historical:false},
   {id:'magic-academy',en:'Neverwinter Academy of Magic',ru:'Невервинтерская академия магии',uk:'Невервінтерська академія магії',fact:{ru:/академию уничтожил пожар/,uk:/академію знищила пожежа/},era:/1374/,historical:true},
-  {id:'waukeen-temple',en:'Temple of Waukeen',ru:'Храм Вокин',uk:'Храм Вокін',fact:{ru:/конторы торговых объединений/,uk:/контори торговельних об’єднань/},era:/1374/,historical:true,outsideCatalogue:true},
+  {id:'waukeen-temple',en:'Temple of Waukeen',ru:'Храм Вокин',uk:'Храм Вокін',fact:{ru:/конторы торговых объединений/,uk:/контори торговельних об’єднань/},era:/1374/,historical:false,outsideCatalogue:true},
   {id:'sand-shop',en:"Sand's Magic Shop",ru:'Магическая лавка Сэнда',uk:'Магічна крамниця Сенда',fact:{ru:/Сифон Вантина/,uk:/Сифон Вантіна/},era:/1374/,historical:true},
   {id:'sunken-flagon',en:'Sunken Flagon',ru:'Таверна «Затонувшая кружка»',uk:'Таверна «Затонулий кухоль»',fact:{ru:/Дункана Фарлонга/,uk:/Дункана Фарлонга/},era:/1374/,historical:true}
 ];
@@ -43,7 +45,7 @@ export async function loreSummaries(page,report){
   await atlas.locator('input[type=search]').fill('Neverwinter Academy of Magic');
   await atlas.locator('nav [data-list-place="magic-academy"]').click();
   await atlas.locator('article [data-go="waukeen-temple"]').click();
-  assert.match(await atlas.locator('.nw-summary').innerText(),/рештках школи магії/);
+  assert.match(await atlas.locator('.nw-summary').innerText(),/на місці згорілої школи магії/);
   await atlas.locator('article [data-go="magic-academy"]').click();
   assert.equal(await atlas.locator('article h3').first().innerText(),'Невервінтерська академія магії (Neverwinter Academy of Magic)');
   await atlas.locator('input[type=search]').fill('Starshine Academy');

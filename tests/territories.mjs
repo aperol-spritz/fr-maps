@@ -27,7 +27,7 @@ export async function territoriesFlow(page,report) {
   for(const id of ids){await clickRegion(page,id);assert.ok((await atlas.locator('h3').innerText()).includes(names[id]),'Click opens the correct territory lore: '+id);}
   assert.equal(await atlas.locator('h3').innerText(),'Маска Лунного Камня');
   await atlas.getByRole('button',{name:'Открыть журнал',exact:true}).click();
-  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered && a.document?.documentName==='JournalEntry' && a.element.innerText.includes('Парящий участок земли')));
+  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered && a.document?.documentName==='JournalEntry' && a.element.innerText.includes('Клочок земли, который Магическая чума')));
   await page.evaluate(async()=>{for(const a of foundry.applications.instances.values())if(a.document?.documentName==='JournalEntry')await a.close();});
   await clickRegion(page,'paupers');assert.match(await atlas.locator('h3').innerText(),/Pauper/);
   await clickRegion(page,'neverdeath');assert.match(await atlas.locator('h3').innerText(),/Neverdeath/);
