@@ -60,7 +60,9 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
     const count=await syncReferenceTexts(),again=await syncReferenceTexts(),{ru,uk}=mapState(MAP).points.justice;
     // Pages of 0.31 hold the same words without links; a link of the GM is a change.
     const plain=composeText(place.ru,'ru'),own=composeText(place.uk,'uk').replace('</p>',' <a href="https://example.com/">ссылка</a></p>'),notes=guideText(place,'ru');
-    await updateMap(MAP,map=>{map.points.justice.ru.text=plain;map.points.justice.uk.text=own;map.points.justice.notes=notes.replace(/<a [^>]*>([^<]*)<\/a>(?!<\/li>)/g,'$1');});
+    // Its source list did not name the article about the temple yet (added in 0.33).
+    const earlier=guideText({...place,sources:place.sources.filter(source=>!source.url.endsWith('/Hall_of_Justice'))},'ru');
+    await updateMap(MAP,map=>{map.points.justice.ru.text=plain;map.points.justice.uk.text=own;map.points.justice.notes=earlier.replace(/<a [^>]*>([^<]*)<\/a>(?!<\/li>)/g,'$1');});
     const links=[await syncReferenceTexts(),await syncReferenceTexts()],after=mapState(MAP).points.justice;
     return {count,again,ru:ru.text===pageText(place,'ru'),uk:uk.text,links,linked:after.ru.text===pageText(place,'ru') && after.notes===notes && after.uk.text===own};
   },{MAP,OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
