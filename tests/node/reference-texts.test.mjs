@@ -6,18 +6,18 @@ import {addPlaces,addPages,emptyHistory} from '../../tools/text-history.mjs';
 import {journalOperations} from '../../tools/build-pack.mjs';
 const read=async name=>JSON.parse(await fs.readFile(new URL('../../data/'+name,import.meta.url),'utf8'));
 const place=(extra={})=>({id:'inn',en:'Inn',article:'Inn',category:'inn',x:1,y:1,period:{status:'dated',ru:'1492',uk:'1492'},
-  ru:{name:'Трактир',lore:'Вступление.',description:'Первый абзац.\n\nВторой <абзац>.',services:'Комнаты',gm:{facts:['Хозяин & сын, 1479'],reconstruction:['Жив']}},
-  uk:{name:'Трактир',lore:'Вступ.',description:'Перший абзац.',gm:{facts:['Господар, 1479'],reconstruction:['Живий']}},...extra});
+  ru:{name:'Трактир',lore:'Вступление.',description:'Первый абзац.\n\nВторой <абзац>.',services:'Комнаты',gm:{history:'Хозяин & сын.\n\nПожар.',reconstruction:'Жив.'}},
+  uk:{name:'Трактир',lore:'Вступ.',description:'Перший абзац.',gm:{history:'Господар.\n\nПожежа.',reconstruction:'Живий.'}},...extra});
 
 test('a description may hold several paragraphs',()=>{
   assert.equal(composeText(place().ru,'ru'),'<p>Вступление.</p><p>Первый абзац.</p><p>Второй &lt;абзац&gt;.</p><p><strong>Услуги:</strong> Комнаты</p>');
   assert.equal(composeText({lore:'Одна\nстрока'},'ru'),'<p>Одна<br>строка</p>');
 });
-test('GM notes keep what is known apart from the reconstruction',()=>{
+test('GM notes are prose: the history, then the reconstruction',()=>{
   const html=composeNotes(place().ru,'ru');
-  assert.equal(html,'<p><strong>Что известно</strong></p><ul><li>Хозяин &amp; сын, 1479</li></ul><p><strong>Реконструкция для 1492</strong></p><ul><li>Жив</li></ul>');
+  assert.equal(html,'<p><strong>История</strong></p><p>Хозяин &amp; сын.</p><p>Пожар.</p><p><strong>Реконструкция для 1492</strong></p><p>Жив.</p>');
   assert.match(composeNotes(place().uk,'uk'),/Реконструкція для 1492/);
-  assert.equal(composeNotes({gm:{reconstruction:[]}},'ru'),'');assert.equal(composeNotes({},'ru'),'');
+  assert.equal(composeNotes({gm:{reconstruction:''}},'ru'),'');assert.equal(composeNotes({},'ru'),'');
 });
 test('texts are compared without markup and spacing',()=>{
   assert.equal(plainText('<p>А &amp;  Б</p>\n<p>В&nbsp;Г</p>'),'А & Б В Г');
@@ -52,7 +52,7 @@ test('every location is written in both languages alike',async()=>{
     }
     assert.equal(Boolean(item.ru.gm),Boolean(item.uk.gm),item.id);assert.equal(Boolean(item.ru.services),Boolean(item.uk.services),item.id);
     assert.equal(item.ru.description.split('\n\n').length,item.uk.description.split('\n\n').length,item.id+' paragraphs');
-    for(const part of noteParts)assert.equal(item.ru.gm?.[part]?.length ?? 0,item.uk.gm?.[part]?.length ?? 0,item.id+' '+part);
+    for(const part of noteParts)assert.equal(item.ru.gm?.[part]?.split('\n\n').length,item.uk.gm?.[part]?.split('\n\n').length,item.id+' '+part);
   }
 });
 
@@ -62,11 +62,11 @@ test('sources are web links only',()=>{
 });
 
 test('GM notes are plain statements: no plot hooks and no remarks about the texts themselves',async()=>{
-  const remark=/придуман|вигадан|для этой карты|для цієї мапи|на этой карте|на цій мапі|источники (?:не|говорят)|джерела (?:не|кажуть)|по книге|за книгою|на выбор ведущего|решает ведущий|игр[аыеу] Neverwinter|гр[аиі] Neverwinter|сведени[яй] (?:идут|нет)|відомост(?:і|ей) (?:походять|немає)/i;
+  const remark=/придуман|вигадан|для этой карты|для цієї мапи|на этой карте|на цій мапі|источники (?:не|говорят)|джерела (?:не|кажуть)|по книге|за книгою|на выбор ведущего|решает ведущий|игр[аыеу] Neverwinter|гр[аиі] Neverwinter|сведени[яй] (?:идут|нет)|упомина(?:ет|ют)ся|датируют|згадується|датують|відомост(?:і|ей) (?:походять|немає)/i;
   for(const item of [...await read('places.json'),...await read('underground.json')])for(const language of ['ru','uk']) {
     const local=item[language];
     assert.deepEqual(Object.keys(local.gm).filter(part=>!noteParts.includes(part)),[],item.id);
-    assert.ok(local.gm.facts.length,item.id);
-    for(const text of [local.lore,local.description,local.services ?? '',...local.gm.facts,...local.gm.reconstruction]){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
+    assert.ok(local.gm.history.length>40,item.id);
+    for(const text of [local.lore,local.description,local.services ?? '',local.gm.history,local.gm.reconstruction ?? '']){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
   }
 });

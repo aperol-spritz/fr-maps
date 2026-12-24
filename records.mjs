@@ -19,17 +19,17 @@ export function composeText(local,language) {
   }).join('');
 }
 const noteTitles={
-  ru:{facts:'Что известно',reconstruction:'Реконструкция для 1492'},
-  uk:{facts:'Що відомо',reconstruction:'Реконструкція для 1492'}
+  ru:{history:'История',reconstruction:'Реконструкция для 1492'},
+  uk:{history:'Історія',reconstruction:'Реконструкція для 1492'}
 };
 export const noteParts=Object.keys(noteTitles.ru);
-// Reference notes for the GM: what is known of the place and, where no source
-// tells, a reconstruction of how it stands in the year of play.
+// Reference notes for the GM, as prose: the history of the place and, where no
+// source tells, a reconstruction of how it stands in the year of play.
 export function composeNotes(local,language) {
   const notes=local?.gm;
   if(!notes)return '';
-  return noteParts.filter(part=>Array.isArray(notes[part]) && notes[part].length).map(part=>
-    '<p><strong>'+noteTitles[language][part]+'</strong></p><ul>'+notes[part].map(item=>'<li>'+escapeHTML(item)+'</li>').join('')+'</ul>').join('');
+  return noteParts.filter(part=>typeof notes[part]==='string' && notes[part].trim()).map(part=>
+    '<p><strong>'+noteTitles[language][part]+'</strong></p>'+paragraphs(notes[part])).join('');
 }
 // Where the GM can read more about a bundled place.
 export function composeSources(sources,language) {

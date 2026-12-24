@@ -22,10 +22,10 @@ for(const place of places) {
     if(new URL(source.url).protocol!=='https:' || !source.label) throw Error('Invalid source: '+place.id);
   }
   for(const language of ['ru','uk']) if(!place[language]?.lore || !place[language]?.name || !place.en || !place.article) throw Error('Incomplete place: '+place.id);
-  // GM notes are written in both languages, item for item.
+  // GM notes are written in both languages, paragraph for paragraph.
   for(const part of noteParts) {
-    const [ru,uk]=['ru','uk'].map(language=>place[language].gm?.[part] ?? []);
-    if(ru.length!==uk.length || [...ru,...uk].some(item=>typeof item!=='string' || !item.trim())) throw Error('Unequal GM notes: '+place.id+' '+part);
+    const [ru,uk]=['ru','uk'].map(language=>place[language].gm?.[part]);
+    if([ru,uk].some(text=>text!==undefined && (typeof text!=='string' || !text.trim())) || ru?.split('\n\n').length!==uk?.split('\n\n').length) throw Error('Unequal GM notes: '+place.id+' '+part);
   }
 }
 const operations = [];

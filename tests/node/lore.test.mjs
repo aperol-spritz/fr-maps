@@ -24,7 +24,7 @@ test('player lore is developed prose, retains identities and excludes editorial 
   for(const paragraph of paragraphs)assert.ok(open.includes('<p>'+paragraph+'</p>'),place.id+' description');
   assert.ok(html.indexOf(paragraphs[0])<html.indexOf('<footer'));
   assert.equal(html.includes('<section class="secret"'),Boolean(local.gm),place.id+' GM notes');
-  assert.doesNotMatch(open,/Что известно|Що відомо|Реконструкция для 1492|Реконструкція для 1492/,place.id+' shows GM notes openly');
+  assert.doesNotMatch(open,/<strong>История<|<strong>Історія<|Реконструкция для 1492|Реконструкція для 1492/,place.id+' shows GM notes openly');
   assert.match(html,/<footer class="nw-journal-notes" style="font-size:0\.8em;/);
   assert.doesNotMatch(open,/<h3>|2026-\d\d-\d\d/);
  }

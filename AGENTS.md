@@ -31,12 +31,13 @@ client, so nothing here is a secret store.
 
 Location texts live in `data/places.json`, in Russian and Ukrainian alike. Public
 text (`lore`, `description`, `services`) describes the place in 1492 DR without
-hedging. `gm` holds what only the GM reads: `facts` (what is known, with the year)
-and `reconstruction` (how the place stands in 1492 where no source tells;
+hedging. `gm` holds what only the GM reads, as connected prose and never as a list of
+excerpts: `history` (canon, in order of events) and `reconstruction` (how the place stands in 1492 where no source tells;
 shown under the heading "Реконструкция для 1492"). Search the books and the web
-for real information first; what is confirmed goes to `facts`. Write a
+for real information first; what is confirmed goes to `history`. Write a
 reconstruction as plain statements under that heading: no remarks such as "invented for
-this map" or "sources do not say". No plot hooks: the owner did not ask for
+this map", "sources do not say" or "according to the book"; the links below the
+text are enough. No plot hooks: the owner did not ask for
 them. What is not backed by a source is listed for editors in
 `docs/editorial/assumptions-2026-12-24.md`; tell the owner about such choices. `secretAliases` are search
 words for the GM only. After changing texts run `node tools/text-history.mjs`:
