@@ -52,7 +52,7 @@ const pageName=record=>{
   return record.en && !record.omitEnglish?name+' ('+record.en+')':name;
 };
 function pageData(record) {
-  const {ru,uk,ownership,notes,map,...point}=record;
+  const {ru,uk,ownership,notes,notesUk,map,...point}=record;
   return {name:pageName(record),content:ru?.text ?? '',ownership:ownership ?? {default:0},point:{...point,uk:{name:uk?.name ?? '',text:uk?.text ?? ''}}};
 }
 const newPage=(record,sort)=>{
@@ -60,7 +60,7 @@ const newPage=(record,sort)=>{
   return {name:data.name,type:'text',sort,ownership:data.ownership,text:{format:1,content:data.content},flags:{[ID]:{point:data.point}}};
 };
 // Notes are a separate closed page: opening a location never reveals them.
-const notesPage=(record,sort)=>({name:pageName(record)+' — заметки ведущего',type:'text',sort,title:{show:true,level:2},ownership:{default:0},text:{format:1,content:record.notes},flags:{[ID]:{notesFor:record.id}}});
+const notesPage=(record,sort)=>({name:pageName(record)+' — заметки ведущего',type:'text',sort,title:{show:true,level:2},ownership:{default:0},text:{format:1,content:record.notes},flags:{[ID]:{notesFor:record.id,...(record.notesUk?{uk:record.notesUk}:{})}}});
 
 export function readPages(journal,map) {
   const points=new Map(),notes=new Map();
@@ -76,7 +76,9 @@ export function readPages(journal,map) {
   }
   if(game.user.isGM)for(const [id,{record}]of points) {
     const page=notes.get(id)?.find(page=>page.type==='text');
-    if(page)record.notes=page.text?.content ?? '';
+    if(!page)continue;
+    record.notes=page.text?.content ?? '';
+    if(typeof page.flags[ID].uk==='string')record.notesUk=page.flags[ID].uk;
   }
   return {points,notes};
 }
@@ -122,9 +124,9 @@ export async function writeMap(map,before,after) {
     const page=points.get(id)?.page;let own=page?.sort;
     if(!page)create.push(newPage(record,own=sort+=SORT_STEP));
     else {const changes=pageChanges(page,before.points[id],record);if(Object.keys(changes).length)updates.push({_id:page.id,...changes});}
-    if(record.notes===undefined || record.notes===before.points[id]?.notes)continue;
+    if(record.notes===undefined || (record.notes===before.points[id]?.notes && record.notesUk===before.points[id]?.notesUk))continue;
     const saved=notes.get(id)?.find(page=>page.type==='text');
-    if(saved)updates.push({_id:saved.id,text:{format:1,content:record.notes}});
+    if(saved)updates.push({_id:saved.id,text:{format:1,content:record.notes},...(record.notesUk===undefined?{}:{flags:{[ID]:{uk:record.notesUk}}})});
     else if(record.notes)create.push(notesPage(record,own+1));
   }
   for(const [id,{page}]of points)if(!(id in after.points))ids.push(page.id,...(notes.get(id) ?? []).map(page=>page.id));

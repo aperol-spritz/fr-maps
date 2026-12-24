@@ -57,7 +57,7 @@ try {
   async function open(){
     const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'}),page=await context.newPage();
     await context.addInitScript(()=>localStorage.setItem('core.tourProgress',JSON.stringify({core:{welcome:3}})));
-    page.on('pageerror',error=>errors.push(error.message));
+    page.on('pageerror',error=>errors.push(error.stack||error.message));
     await page.route('**/*',route=>route.request().url().startsWith(env.baseURL)||!/^https?:/.test(route.request().url())?route.continue():route.abort());
     return page;
   }
@@ -94,7 +94,7 @@ try {
   for(const [map,state]of Object.entries(saved)){
     const actual=first.states[map];
     for(const field of Object.keys(state).filter(k=>k!=='points'))assert.deepEqual(actual[field],state[field],map+' '+field);
-    assert.deepEqual(Object.keys(actual.points).sort(),[...new Set([...Object.keys(state.points),...(map===MAP?[ownId]:[])])].sort());
+    assert.deepEqual(Object.keys(actual.points).sort(),[...new Set([...Object.keys(state.points),...(map===MAP?[ownId,...Object.keys(first.reference)]:[])])].sort());
     for(const [id,point]of Object.entries(state.points)){
       const page=actual.points[id];
       for(const field of ['x','y','asset','shape','category','en','regionLabel','regionOrder'])if(point[field]!==undefined)assert.deepEqual(page[field],point[field],id+'.'+field);
@@ -113,6 +113,8 @@ try {
   }
   // Both real worlds hold nothing but earlier module texts.
   assert.deepEqual(authored,process.env.ATLAS_MIGRATION_FIXTURE?[]:['castle/ru','castle/uk'],'Only texts written in the world stay');
+  // Every bundled location has its page and its notes; the added ones are closed.
+  for(const id of Object.keys(first.reference)){const point=first.states[MAP].points[id];assert.ok(point.notes && point.notesUk,id+' notes');if(!saved[MAP]?.points[id])assert.deepEqual(point.ownership,{default:0},id);}
   report.points=Object.keys(first.states[MAP].points).length;
   // An own location keeps its marker, notes and further pages; its journal stays.
   const city=first.maps.find(j=>j.flags[ID].map.image===MAP),notes=city.pages.filter(p=>p.flags[ID]?.notesFor===ownId);

@@ -23,7 +23,11 @@ Since 0.22.0 a map is a world JournalEntry (`flags.gem-maps.map`), a location is
 its page (`flags.gem-maps.point`, RU text in `text.content`, access in page
 ownership) and GM notes are a separate closed page (`flags.gem-maps.notesFor`).
 Only `storage.mjs` knows this layout: read through `mapState`, write through
-`updateMap`, which saves the difference as one batch. A page owner may write any
+`updateMap`, which saves the difference as one batch. Since 0.31.0 every map works
+the same way: `fillJournal` gives each bundled place its page and notes page when
+the GM opens the map, the card's title opens that page, and `journal-view.mjs`
+draws notes, related places and the Ukrainian text on it. Notes of the module are
+hashed in `text-history.json` like the open texts, so unedited ones follow an update. A page owner may write any
 page flag, so everything read from pages passes `clean()` and every text is
 sanitised by `rich-text.mjs`. The world setting `atlasState` is a read-only
 leftover of older versions; never delete it. Foundry sends closed pages to every

@@ -249,7 +249,7 @@
 .nw-rich-text a.content-link { color:#3d2c1a; background:#f9edcf; border-color:#b49b6e; }
 .nw-gm-notes { margin:10px 0; padding-top:8px; border-top:1px dashed #9b805b; }
 .nw-gm-notes h4 { margin:0 0 4px; }
-.nw-atlas .nw-gm-notes h4 button,.nw-atlas .nw-reference { width:auto; min-height:0; padding:2px 0; border:0; background:transparent; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.nw-atlas .nw-gm-notes h4 button { width:auto; min-height:0; padding:2px 0; border:0; background:transparent; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
 .nw-wide-editor { width:min(620px,94vw); }
 .nw-editor-field { display:grid; gap:4px; }
 .nw-editor-field prose-mirror { min-height:170px; resize:vertical; overflow:hidden; border:1px solid #bdaf91; border-radius:3px; background:#fff9e8; color:#3d2c1a; }
@@ -275,3 +275,10 @@
 .nw-fog-tools>div button { display:inline-flex; align-items:center; gap:5px; width:auto; padding:4px 8px; }
 .nw-fog-tools button[aria-pressed=true] { background:#d6b36a; }
 .nw-tools summary.nw-active { background:#c3a369; }
+/* The page of a location in Foundry's own journal window. */
+.nw-journal-extra { margin-top:1em; }
+.nw-journal-extra [data-location-notes] { border-top:1px dashed currentColor; padding-top:.5em; }
+.nw-journal-extra [data-location-notes]>h3 { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.nw-journal-extra [data-location-notes]>h3 button { flex:none; }
+.nw-journal-related { font-size:.9em; }
+.journal-entry .toc .nw-notes-row { display:none !important; }

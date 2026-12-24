@@ -36,6 +36,11 @@ export function composeSources(sources,language) {
   const links=(sources ?? []).filter(source=>/^https:\/\//.test(source?.url ?? '')).map(source=>'<li><a href="'+escapeHTML(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(source.label)+'</a></li>');
   return links.length?'<p><strong>'+(language==='uk'?'Джерела':'Источники')+'</strong></p><ul>'+links.join('')+'</ul>':'';
 }
+// The complete GM notes of a bundled place, as they are stored on its notes page.
+export function guideText(place,language) {
+  const other=language==='uk'?'ru':'uk',notes=composeNotes(place?.[language]?.gm?place[language]:place?.[other],language);
+  return notes && notes+composeSources(place.sources,language);
+}
 // Reference texts are compared without markup and spacing: an editor may
 // rewrite both without anyone changing a word.
 const entities={amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",nbsp:' '};
@@ -82,6 +87,7 @@ export const textFor=(place,language)=>{
   const other=language==='uk'?'ru':'uk';
   return place[language]?.text || place[other]?.text || '';
 };
+export const notesFor=(record,language)=>(language==='uk' && record?.notesUk) || record?.notes || '';
 const object=value=>value && typeof value==='object' && !Array.isArray(value);
 const string=value=>typeof value==='string'?value:'';
 const strings=value=>Array.isArray(value)?value.filter(item=>typeof item==='string'):[];

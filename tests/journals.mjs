@@ -73,7 +73,7 @@ try {
       for(const journal of journals)for(const page of journal.pages)for(const match of page.text.content.matchAll(/@UUID\[([^\]]+)\]/g))links.push(match[1]);
       return {worldJournals:game.journal.filter(j=>!j.flags['gem-maps']?.map).length,mapJournals:game.journal.filter(j=>j.flags['gem-maps']?.map).length,locked:pack.locked,journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
     });
-    assert.equal(result.worldJournals,0,'No startup import');assert.equal(result.mapJournals,maps,'A map journal appears with the first change only');assert.equal(result.locked,true);assert.equal(result.journals.length,audit.journals);assert.equal(result.resolved,true);
+    assert.equal(result.worldJournals,0,'No startup import');assert.equal(result.mapJournals,maps,'A map gets its journal when the GM opens it');assert.equal(result.locked,true);assert.equal(result.journals.length,audit.journals);assert.equal(result.resolved,true);
     for(const journal of result.journals) {
       const source=expected.find(r=>r.key==='!journal!'+journal.id).value;assert.equal(journal.name,source.name);assert.deepEqual(journal.pages.map(p=>p.id),source.pages);
       for(const page of journal.pages) {const source=expected.find(r=>r.key===`!journal.pages!${journal.id}.${page.id}`).value;assert.equal(page.name,source.name);assert.equal(page.type,source.type);assert.equal(page.sort,source.sort);assert.equal(page.text.content,source.text.content);assert.equal(page.text.format,source.text.format);}
@@ -104,9 +104,9 @@ try {
     const areaDefaults=await page.evaluate(async()=>{
       const {accessiblePlaces}=await import('/modules/gem-maps/state.mjs');
       const source=await (await fetch('/modules/gem-maps/data/places.json')).json();
-      return accessiblePlaces(source,'modules/gem-maps/assets/neverwinter.webp').filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color,size:p.size}));
+      return accessiblePlaces(source,'modules/gem-maps/assets/neverwinter.webp').filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color ?? null,size:p.size ?? null}));
     });
-    for(const actual of areaDefaults){const source=portablePlaces.find(p=>p.id===actual.id);assert.deepEqual(actual,{id:source.id,x:source.x,y:source.y,color:source.color,size:source.size});}
+    for(const actual of areaDefaults){const source=portablePlaces.find(p=>p.id===actual.id);assert.deepEqual(actual,{id:source.id,x:source.x,y:source.y,color:source.color ?? null,size:source.size ?? null});}
     const defaults=await page.evaluate(async()=>{
       const {mapState}=await import('/modules/gem-maps/state.mjs');
       const {defaultMaps}=await import('/modules/gem-maps/defaults.mjs');

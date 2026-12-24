@@ -1,5 +1,9 @@
 # Bundled city journals
 
+The compendium is a closed reference copy of the city texts. The map does not open
+it: since 0.31.0 the title on a card always opens the journal of the map in the world
+(see `fillJournal` in `state.mjs`).
+
 The existing root manifest already declares `city`, label
 **Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-canon-20261224`.
 Its collection ID is `gem-maps.city`. That declaration and the

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeFoundry} from './fake-journals.mjs';
-import {mapState,updateMap,accessiblePlaces,removePoint,patchPoint} from '../../state.mjs';
+import {mapState,updateMap,accessiblePlaces,removePoint,patchPoint,fillJournal} from '../../state.mjs';
 import {mapJournal,readOwnership} from '../../storage.mjs';
 import {convertRecord,clean} from '../../records.mjs';
 const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
@@ -61,4 +61,27 @@ test('older records keep authored text and receive only missing paragraphs',()=>
 test('damaged page data cannot break the map',()=>{
   world();const point=clean({id:'__proto__',x:'a',y:900,category:'?',aliases:'no',shape:{points:[[1,'x']]},asset:'https://example.com/a.png',period:'no'});
   assert.equal(point.id,'');assert.equal(point.x,50);assert.equal(point.y,100);assert.equal(point.category,'landmark');assert.deepEqual(point.aliases,[]);assert.equal(point.shape,null);assert.equal(point.asset,'');assert.ok(!('period'in point));assert.equal(clean('text'),undefined);
+});
+const bundled=(id,extra={})=>({id,x:10,y:20,en:id,category:'inn',ru:{name:id,lore:'Текст',gm:{history:'Было'}},uk:{name:id,lore:'Текст',gm:{history:'Було'}},sources:[],...extra});
+test('every bundled place gets a closed page and a notes page once',async()=>{
+  const db=world(),base=[bundled('a'),bundled('b')];
+  assert.equal(await fillJournal(base,MAP),2);const [journal]=db.journals;
+  assert.equal(journal.pages.length,4);assert.ok(journal.pages.every(page=>page.ownership.default===0));
+  const {a}=mapState(MAP).points;assert.match(a.notes,/История.*Было/);assert.match(a.notesUk,/Історія.*Було/);
+  const batches=db.batches.length;assert.equal(await fillJournal(base,MAP),0);assert.equal(db.batches.length,batches,'Opening again writes nothing');
+  await removePoint('a',MAP);assert.equal(await fillJournal(base,MAP),1);assert.equal(journal.pages.length,4,'A deleted place returns');
+  // Only the location's page deleted in Foundry: it returns next to its notes.
+  journal.pages.splice(journal.pages.findIndex(page=>page.flags[ID].point?.id==='b'),1);
+  assert.equal(await fillJournal(base,MAP),1);assert.equal(journal.pages.length,4);
+  assert.equal(await fillJournal([],'modules/gem-maps/assets/evernight.jpg'),0);assert.equal(db.journals.length,1,'No journal for a map without places');
+});
+test('existing pages keep text, place and access and receive the notes only',async()=>{
+  world();await updateMap(MAP,map=>{map.points.a=point('a',{custom:false,x:33,ownership:{default:2}});map.points.b=point('b',{custom:false,notes:'<p>Своё</p>'});});
+  assert.equal(await fillJournal([bundled('a',{x:77}),bundled('b')],MAP),0);const {a,b}=mapState(MAP).points;
+  assert.equal(a.x,33);assert.equal(a.ru.text,'<p>a</p>');assert.deepEqual(a.ownership,{default:2});assert.match(a.notes,/Было/);assert.equal(b.notes,'<p>Своё</p>');
+});
+test('a newer module corrects a position only where the world did not change it',async()=>{
+  world();await fillJournal([bundled('a'),bundled('b')],MAP);await patchPoint({id:'b'},MAP,{x:55});
+  const next=[bundled('a',{x:70}),bundled('b',{x:70,y:30})];await fillJournal(next,MAP);const {a,b}=mapState(MAP).points;
+  assert.equal(a.x,70);assert.equal(b.x,55);assert.equal(b.y,30);
 });

@@ -33,7 +33,7 @@ export async function locationPanel(page,report,server,screenshots){
   // Double click from a collapsed card, before a single click can move the row.
   await atlas.locator('.nw-viewport').dispatchEvent('contextmenu',{bubbles:true,cancelable:true});assert.equal(await card.isVisible(),false);
   await atlas.locator('input[type=search]').fill('Hall of Justice');await atlas.locator('nav [data-list-place=justice]').dblclick();
-  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.documentName==='JournalEntry'&&a.pageId===a.document.pages.find(p=>p.getFlag('gem-maps','key')==='justice')?.id));
+  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.documentName==='JournalEntry'&&a.pageId===a.document.pages.find(p=>p.getFlag('gem-maps','point')?.id==='justice')?.id));
   await closeJournals();await select('castle');
   await page.evaluate(async({ID,map})=>{const {patchPoint}=await import('/modules/gem-maps/state.mjs');const source=(await(await fetch('/modules/gem-maps/data/places.json')).json()).find(p=>p.id==='castle');await patchPoint(source,map,{ownership:{default:2}});},{ID,map});
   const eye=card.locator('.nw-card-access');

@@ -27,6 +27,7 @@ function point(v,key,map) {
     ru:local(v.ru),uk:local(v.uk),ownership:ownership(v.ownership ?? {default:0}),custom:Boolean(v.custom),area:Boolean(v.area),territoryOnly:Boolean(v.territoryOnly),keepMarker:Boolean(v.keepMarker),omitEnglish:Boolean(v.omitEnglish)};
   if(v.search!==undefined){if(!object(v.search))fail('неверная локация');result.search={ru:text(v.search.ru ?? ''),uk:text(v.search.uk ?? '')};}
   if(v.notes!==undefined)result.notes=html(v.notes);
+  if(v.notesUk!==undefined)result.notesUk=html(v.notesUk);
   if(v.area && !key.startsWith('area-'))fail('неверный идентификатор территории');
   if(v.shape!==undefined)result.shape=shape(v.shape);
   if(v.regionOrder!==undefined){result.regionOrder=number(v.regionOrder,-100,100);if(!Number.isInteger(result.regionOrder))fail('порядок должен быть целым числом');}

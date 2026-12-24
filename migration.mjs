@@ -2,7 +2,7 @@ import {ID,OLD_ID,ROOT} from './id.mjs';
 import {copy,defaults,updateMap,mapState} from './state.mjs';
 import {layerMap,bundledMaps} from './layers.mjs';
 import {createMap,mapJournal} from './storage.mjs';
-import {convertRecord,composeText,searchWords,textHash,knownTexts} from './records.mjs';
+import {convertRecord,composeText,guideText,searchWords,textHash,knownTexts} from './records.mjs';
 // One-time copy of data saved under the package ID used before 0.21.0.
 // Old records are only read: an existing new record always wins, so repeated
 // starts change nothing and the previous module version can still be restored.
@@ -67,10 +67,16 @@ async function syncMapTexts(map) {
     for(const language of ['ru','uk']) {
       const current=composeText(place[language],language),saved=record[language]?.text ?? '';
       if(saved && textHash(saved)!==textHash(current) && known(record.id,language,saved))stale.push([record.id,language,current,searchWords(place[language])]);
+      const guide=guideText(place,language),field=language==='uk'?'notesUk':'notes',notes=record[field];
+      if(notes && guide && textHash(notes)!==textHash(guide) && known(record.id,language,notes))stale.push([record.id,field,guide]);
     }
   }
   if(stale.length)await updateMap(map,value=>{
-    for(const [id,language,text,search]of stale){value.points[id][language].text=text;(value.points[id].search ??= {})[language]=search;}
+    for(const [id,part,text,search]of stale) {
+      const point=value.points[id];
+      if(part==='notes' || part==='notesUk'){point[part]=text;continue;}
+      point[part].text=text;(point.search ??= {})[part]=search;
+    }
   });
   return new Set(stale.map(([id])=>id)).size;
 }

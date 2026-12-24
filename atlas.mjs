@@ -7,9 +7,10 @@ import {configureWindow,configureMap,showFloatingDialog} from './window.mjs';
 import {editPoint} from './custom-points.mjs';
 import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,pointSettings,locationAccess,cycleLocationAccess,movePoint} from './access.mjs';
 import {actionHistory} from './history.mjs';
-import {mapSettingsOf,registerState,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
-import {isMapJournal,locationPage,notesPages} from './storage.mjs';
-import {textFor,composeText,composeNotes,composeSources} from './records.mjs';
+import {mapSettingsOf,registerState,removePoint,patchPoint,fillJournal,syncTerritoryDefaults,copy} from './state.mjs';
+import {isMapJournal,mapJournal,locationPage,notesPages} from './storage.mjs';
+import {textFor,composeText,guideText,notesFor} from './records.mjs';
+import {registerJournalView,refreshJournals} from './journal-view.mjs';
 import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
@@ -19,8 +20,8 @@ import {registerCharacters,characterTools,renderCharacters,changeCharacter} from
 import {canEditLocation,primaryGM} from './state.mjs';
 import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts,bundledPlaces} from './migration.mjs';
 const labels={
-  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',guide:'Ведущему',reference:'Справка модуля',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
-  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',guide:'Ведучому',reference:'Довідка модуля',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
+  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
+  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
 };
 const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake'};
 labels.ru.district='Районы';
@@ -51,15 +52,16 @@ async function openAtlas() {
 }
 async function createAtlas() {
   forgetTexts();
-  let basePlaces=[],journals=[];
-  if(game.user.isGM) {
-    basePlaces=[...(await bundledPlaces()).values()];
-    journals=await game.packs.get(ID+'.city').getDocuments();
-  }
-  const books=new Map(journals.map(journal=>[journal.getFlag(ID,'language'),journal]));
+  let basePlaces=[];
+  if(game.user.isGM)basePlaces=[...(await bundledPlaces()).values()];
   const layerId=currentLayer(),baseMap=mapPath(),bundledMap=bundledMaps[layerId];
   basePlaces=basePlaces.filter(place=>(place.layer ?? 'city')===layerId);
-  if(game.user.isGM) {await migrateLegacy();if(baseMap===bundledMap)await syncTerritoryDefaults(basePlaces,baseMap);}
+  if(game.user.isGM) {
+    await migrateLegacy();
+    // One order for every map: its journal holds a page for each location.
+    if(await fillJournal(basePlaces,baseMap))ui.notifications.info(tr('GEM — Maps: локации карты записаны в журнал')+' «'+mapJournal(baseMap).name+'».');
+    if(baseMap===bundledMap)await syncTerritoryDefaults(basePlaces,baseMap);
+  }
   const el=document.createElement('dialog');
   el.className='nw-atlas';el.dataset.layer=layerId;
   el.innerHTML=`<header><h2></h2><span>1492 ЛД</span><div class="nw-tools"><details class="nw-drawing-tools"><summary title="Рисование" aria-label="Рисование"><i class="fas fa-pencil-alt"></i></summary><div><strong>Рисование</strong><button data-draw aria-pressed="false" title="Карандаш" aria-label="Карандаш"><i class="fas fa-pencil-alt"></i></button><input name="drawColor" type="color" value="#b12e21" aria-label="Цвет рисунка"><input name="drawWidth" type="number" min="1" max="12" value="3" aria-label="Толщина линии"><button data-undo title="Отменить штрих — Ctrl+Z" aria-label="Отменить штрих"><i class="fas fa-undo"></i></button><button data-clear title="Очистить рисунки" aria-label="Очистить рисунки"><i class="fas fa-trash"></i></button><section class="nw-stroke-list" data-stroke-list></section></div></details>${fogControls}<button class="nw-territory-tools" data-territories title="Территории" aria-label="Территории"><i class="fas fa-draw-polygon"></i></button><details class="nw-ruler-tools"><summary title="Линейка" aria-label="Линейка"><i class="fas fa-ruler"></i></summary><div><button data-ruler aria-pressed="false">Измерять</button><select name="rulerMode" aria-label="Способ измерения"><option value="line">Прямая</option><option value="free">Свободный маршрут</option></select><button data-calibrate>Калибровка</button><button data-ruler-clear>Сбросить</button><output data-distance>0 ft · 0 м</output></div></details><button data-settings title="Настройки карты" aria-label="Настройки карты"><i class="fas fa-cog"></i></button><button data-lang="ru">RU</button><button data-lang="uk">UA</button><button data-maximize aria-pressed="false">⛶</button><button data-close>×</button></div></header>
@@ -186,14 +188,16 @@ async function createAtlas() {
     node.onpointerdown=event=>event.stopPropagation();
     node.onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();event.stopPropagation();locationAccess(place,baseMap);}};
   }
-  const referencePage=id=>books.get(language)?.pages.find(page=>page.getFlag(ID,'key')===id);
   async function openPage(page) {
     const sheet=page.parent.sheet;await sheet.render({force:true,pageId:page.id,mode:1});sheet.bringToFront();
   }
   async function openLocationJournal(place) {
-    const page=locationPage(baseMap,place.id);
-    // The GM works with the journal itself; players read in their own language.
-    if(game.user.isGM && (page || referencePage(place.id)))return openPage(page ?? referencePage(place.id));
+    // The GM works with the journal itself; players read what the map shows them.
+    if(game.user.isGM) {
+      // A page deleted while the map was open comes back with the module's text.
+      if(!locationPage(baseMap,place.id))await patchPoint(place,baseMap,{});
+      return openPage(locationPage(baseMap,place.id));
+    }
     const reader=document.createElement('dialog');reader.className='nw-point-editor nw-public-reader nw-wide-editor';
     const heading=document.createElement('h2'),body=document.createElement('div'),close=document.createElement('button');
     close.textContent=labels[language].close;close.onclick=()=>reader.close();reader.append(heading,body,close);
@@ -337,7 +341,7 @@ async function createAtlas() {
     const summary=document.createElement('div');summary.className='nw-summary';
     // A location kept in the map journal shows its page; an untouched bundled
     // place shows the current reference text of the module.
-    const saved=selected.record,reference=game.user.isGM && !selected.isCustom?referencePage(selected.id):undefined;
+    const saved=selected.record;
     if(saved)showText(summary,textFor(selected,language),locationPage(baseMap,selected.id),language);
     else showText(summary,composeText(selected[language],language),undefined,selected.id+'/'+language);
     const button=document.createElement('button');button.textContent=t.full;
@@ -351,19 +355,13 @@ async function createAtlas() {
     }
     else if(canEditLocation(selected)){const settings=document.createElement('button');settings.dataset.pointSettings='';settings.innerHTML='<i class="fas fa-cog"></i>';settings.title='Настройки локации';settings.onclick=()=>editMarker(selected);heading.append(settings);}
 
-    // Notes that come with the module: only for the GM, never part of a page.
-    const other=language==='uk'?'ru':'uk',guide=game.user.isGM && !selected.isCustom?composeNotes(selected[language]?.gm?selected[language]:selected[other],language):'';
+    // GM notes: a closed page of the journal, next to the page of the location.
+    const [notesPage]=game.user.isGM?notesPages(baseMap,selected.id):[],guide=!game.user.isGM?'':notesPage?notesFor(saved,language):selected.isCustom?'':guideText(selected,language);
     if(guide) {
-      const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes nw-gm-reference';
-      title.textContent=t.guide;showText(body,guide+composeSources(selected.sources,language),undefined,selected.id+'/gm/'+language);section.append(title,body);card.insertBefore(section,button);
-    }
-    if(saved?.notes) {
-      const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes';
-      const [page]=notesPages(baseMap,selected.id),open=document.createElement('button');open.type='button';open.dataset.openNotes='';open.textContent=t.notes;open.onclick=()=>openPage(page);
-      title.append(open);showText(body,saved.notes,page,'notes');section.append(title,body);card.insertBefore(section,button);
-    }
-    if(saved && reference) {
-      const open=document.createElement('button');open.type='button';open.className='nw-reference';open.dataset.openReference='';open.textContent=t.reference;open.onclick=()=>openPage(reference);card.insertBefore(open,button);
+      const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes'+(selected.isCustom?'':' nw-gm-reference');
+      if(notesPage){const open=document.createElement('button');open.type='button';open.dataset.openNotes='';open.textContent=t.notes;open.onclick=()=>openLocationJournal(selected);title.append(open);}
+      else title.textContent=t.notes;
+      showText(body,guide,notesPage,selected.id+'/notes/'+language);section.append(title,body);card.insertBefore(section,button);
     }
     const allPlaces=places();
     function connections(title,targets,kind) {
@@ -419,7 +417,7 @@ async function createAtlas() {
   viewport.addEventListener('nw-view-change',()=>{refreshList();measure?.refresh();});
   viewport.addEventListener('nw-redraw',render);
   el.querySelectorAll('[data-lang]').forEach(button=>button.onclick=async()=>{
-    language=button.dataset.lang;render();await game.settings.set(ID,'language',language);applyDesign(el.dataset.design);measure?.refresh();
+    language=button.dataset.lang;render();await game.settings.set(ID,'language',language);refreshJournals();applyDesign(el.dataset.design);measure?.refresh();
   });
   select.onchange=accuracy.onchange=periodFilter.onchange=()=>{clearTimeout(listClickTimer);render();};input.oninput=()=>{clearTimeout(listClickTimer);lastPinClick=null;render();};
   find('[data-back]').onclick=()=>{
@@ -519,6 +517,7 @@ Hooks.once('init',()=>{
   migrateClient();
   registerState();
   registerCharacters();
+  registerJournalView();
   for(const [key,type,value] of [['activeLayer',String,'city'],['layerViews',Object,{}],['language',String,'ru'],['design',String,'classic'],['window',Object,{}],['view',Object,{}],['sidebarCollapsed',Boolean,false],['rulerPreferences',Object,{}]]) {
     game.settings.register(ID,key,{scope:'client',config:false,type,default:value});
   }

@@ -2,7 +2,8 @@ import {ID} from './id.mjs';
 import {layerMap,currentLayer,CITY_MAP} from './layers.mjs';
 import {defaultMaps} from './defaults.mjs';
 import {mapJournal,readMap,readSettings,readPages,writeMap,pageChanges} from './storage.mjs';
-import {composeText,searchWords} from './records.mjs';
+import {composeText,searchWords,guideText,textHash} from './records.mjs';
+import {groupedPlaces} from './list-groups.mjs';
 export {ID};
 export const BUNDLED_MAP=CITY_MAP;
 export const mapPath=(layer=currentLayer())=>layerMap(layer);
@@ -34,11 +35,43 @@ export function recordFor(place,map) {
     if(existing.shape===undefined && place.shape) existing.shape=copy(place.shape);
     return existing;
   }
+  return newRecord(place,map);
+}
+// What the module says about a place besides its texts. `base` remembers these
+// values, so a later version can correct what nobody changed in the world.
+const placement=['x','y','en','category','aliases','asset','color','size','period','position','related','district','shape','territoryOnly','keepMarker','omitEnglish','regionOrder','regionLabel'];
+const print=value=>textHash(JSON.stringify(value ?? null));
+function newRecord(place,map) {
   const local=language=>({name:place[language].name,text:composeText(place[language],language)});
-  return {id:place.id,custom:Boolean(place.custom || place.area),area:place.area,map,
+  const record={id:place.id,custom:Boolean(place.custom || place.area),area:place.area,map,
     x:place.x,y:place.y,en:place.en,category:place.category,ru:local('ru'),uk:local('uk'),search:{ru:searchWords(place.ru),uk:searchWords(place.uk)},
     aliases:place.aliases ?? [],asset:place.asset ?? '',color:place.color??null,size:place.size??null,period:place.period,position:copy(place.position),related:place.related ?? [],district:place.district,
     shape:place.shape?copy(place.shape):place.shape,territoryOnly:Boolean(place.territoryOnly),keepMarker:Boolean(place.keepMarker),omitEnglish:Boolean(place.omitEnglish),regionOrder:place.regionOrder ?? 0,regionLabel:copy(place.regionLabel ?? {enabled:false,audience:'all',size:16}),ownership:{default:0}};
+  const notes=guideText(place,'ru');
+  if(notes)Object.assign(record,{notes,notesUk:guideText(place,'uk')});
+  if(!record.custom)record.base={name:print([record.ru.name,record.uk.name]),...Object.fromEntries(placement.map(field=>[field,print(record[field])]))};
+  return record;
+}
+// Every bundled place gets its page in the journal of the map, with the notes
+// next to it. Pages that exist keep their texts, position and access.
+export async function fillJournal(base,map) {
+  let added=0;
+  if(base.length)await updateMap(map,current=>{
+    let changed=false;
+    for(const place of groupedPlaces(base).flatMap(group=>group.places)) {
+      const fresh=newRecord(place,map),record=current.points[place.id];
+      if(!record){current.points[place.id]=fresh;added++;changed=true;continue;}
+      if(record.custom)continue;
+      if(record.notes===undefined && fresh.notes){Object.assign(record,{notes:fresh.notes,notesUk:fresh.notesUk});changed=true;}
+      const known=record.base;
+      if(!known || typeof known!=='object')continue;
+      const follows=(field,own)=>known[field]===print(own) && known[field]!==fresh.base[field];
+      for(const field of placement)if(follows(field,record[field])){record[field]=fresh[field];known[field]=fresh.base[field];changed=true;}
+      if(follows('name',[record.ru.name,record.uk.name])){record.ru.name=fresh.ru.name;record.uk.name=fresh.uk.name;known.name=fresh.base.name;changed=true;}
+    }
+    return changed;
+  });
+  return added;
 }
 export function patchPoint(place,map,patch) {
   return updateMap(map,current=>{current.points[place.id]={...recordFor(place,map),...copy(patch)};});

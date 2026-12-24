@@ -5,7 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {composeText,paragraph,textHash} from '../records.mjs';
+import {composeText,guideText,paragraph,textHash} from '../records.mjs';
 const fields=['lore','description','details','services','organizations','reconstruction'];
 export const emptyHistory=()=>({any:[],places:{}});
 export function addPlaces(history,places) {
@@ -15,6 +15,7 @@ export function addPlaces(history,places) {
     const hashes=new Set(history.places[place.id]?.[language] ?? []);
     for(const field of fields)if(typeof local[field]==='string' && local[field].trim())hashes.add(textHash(paragraph(local[field])));
     hashes.add(textHash(composeText(local,language)));
+    const guide=guideText(place,language);if(guide)hashes.add(textHash(guide));
     (history.places[place.id] ??= {})[language]=[...hashes].sort();
   }
   return history;
