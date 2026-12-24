@@ -67,6 +67,8 @@ test('GM notes are plain statements: no plot hooks and no remarks about the text
     const local=item[language];
     assert.deepEqual(Object.keys(local.gm).filter(part=>!noteParts.includes(part)),[],item.id);
     assert.ok(local.gm.history.length>40,item.id);
+    // Unconfirmed 1492 details are marked; only this islet has none.
+    assert.equal(Boolean(local.gm.reconstruction),item.id!=='mask-earthmote',item.id+' reconstruction');
     for(const text of [local.lore,local.description,local.services ?? '',local.gm.history,local.gm.reconstruction ?? '']){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
   }
 });

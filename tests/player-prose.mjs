@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+// The GM reads the reconstruction inside a secret section; players must not see it.
 // Inspect Foundry's enriched and sanitized HTML, rather than just compiler output.
 export async function playerProse(page,report,screenshots){
  const evidence=path.join(screenshots,'player-prose');
@@ -17,7 +18,7 @@ export async function playerProse(page,report,screenshots){
   const footer=page.locator('.journal-entry .nw-journal-notes:visible').first();await footer.waitFor();
   const actual=await footer.evaluate(el=>{
    const parent=el.parentElement,paragraph=parent.querySelector('p');
-   return {font:parseFloat(getComputedStyle(el).fontSize),bodyFont:parseFloat(getComputedStyle(paragraph).fontSize),text:parent.innerText,bodyBeforeNotes:!!(paragraph.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING),links:[...el.querySelectorAll('a.content-link')].map(a=>a.dataset.uuid),sources:[...el.querySelectorAll('a[href^="https:"]')].map(a=>a.href)};
+   return {font:parseFloat(getComputedStyle(el).fontSize),bodyFont:parseFloat(getComputedStyle(paragraph).fontSize),text:(copy=>{copy.querySelectorAll("section.secret").forEach(note=>note.remove());return copy.textContent;})(parent.cloneNode(true)),bodyBeforeNotes:!!(paragraph.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING),links:[...el.querySelectorAll('a.content-link')].map(a=>a.dataset.uuid),sources:[...el.querySelectorAll('a[href^="https:"]')].map(a=>a.href)};
   });
   assert.ok(actual.font<actual.bodyFont,JSON.stringify(actual));
   assert.ok(actual.bodyBeforeNotes);assert.match(actual.text,/1489/);
