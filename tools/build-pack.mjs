@@ -3,8 +3,9 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {linkNames} from '../wiki.mjs';
 import {defaultMaps} from '../defaults.mjs';
-import {composeText,composeNotes,noteParts} from '../records.mjs';
+import {pageText,composeNotes,noteParts} from '../records.mjs';
 
 // Pure rows are shared by the portable builder and the legacy CLI.
 export function journalOperations(places) {
@@ -41,7 +42,7 @@ for (const language of ['ru','uk']) {
       const other=places.find(place=>place.id===key);
       return '@UUID[Compendium.gem-maps.city.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
     }).join(' · ');
-    const prose=composeText({lore:local.lore,description:local.description,services:local.services},language),guide=composeNotes(local,language);
+    const seen=new Set(),prose=pageText({[language]:{lore:local.lore,description:local.description,services:local.services}},language,seen),guide=linkNames(composeNotes(local,language),language,seen);
     // The compendium is closed to players; a secret block also keeps the notes
     // hidden if the page is imported into a world and shared.
     const secret=guide ? '<section class="secret" id="secret-'+stableId('gm/'+language+'/'+place.id)+'"><h3>'+(language==='ru'?'Ведущему':'Ведучому')+'</h3>'+guide+'</section>' : '';

@@ -2,7 +2,7 @@ import {ID,OLD_ID,ROOT} from './id.mjs';
 import {copy,defaults,updateMap,mapState} from './state.mjs';
 import {layerMap,bundledMaps} from './layers.mjs';
 import {createMap,mapJournal} from './storage.mjs';
-import {convertRecord,composeText,guideText,searchWords,textHash,knownTexts} from './records.mjs';
+import {convertRecord,pageText,guideText,searchWords,textHash,knownTexts} from './records.mjs';
 // One-time copy of data saved under the package ID used before 0.21.0.
 // Old records are only read: an existing new record always wins, so repeated
 // starts change nothing and the previous module version can still be restored.
@@ -65,7 +65,7 @@ async function syncMapTexts(map) {
     const place=places.get(record.id);
     if(!place || record.custom)continue;
     for(const language of ['ru','uk']) {
-      const current=composeText(place[language],language),saved=record[language]?.text ?? '';
+      const current=pageText(place,language),saved=record[language]?.text ?? '';
       if(saved && textHash(saved)!==textHash(current) && known(record.id,language,saved))stale.push([record.id,language,current,searchWords(place[language])]);
       const guide=guideText(place,language),field=language==='uk'?'notesUk':'notes',notes=record[field];
       if(notes && guide && textHash(notes)!==textHash(guide) && known(record.id,language,notes))stale.push([record.id,field,guide]);

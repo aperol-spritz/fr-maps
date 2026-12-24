@@ -1,0 +1,268 @@
+// Links to the Forgotten Realms Wiki inside the bundled texts. A page links
+// every canon person, place, faith, organisation and creature once, where the
+// reader meets it first. Only articles known to exist are listed; a name that
+// has no article of its own leads to the one that tells about it.
+const ADDRESS='https://forgottenrealms.fandom.com/wiki/';
+// article · Russian · Ukrainian. `~` stands for any ending of a word. Where two
+// names begin at the same word, the one listed first wins.
+const table=`
+Neverwinter_Nine · Девятк~(?: Невервинтера)? · Дев’ят[кц]~(?: Невервінтера)?
+Neverwinter_Nine · [Сс]клеп~ Девяти · [Сс]клеп~ Дев’яти
+Crown_of_Neverwinter · Корон~ Невервинтера · Корон~ Невервінтера
+Neverwinter_Guard · Страж~ Невервинтера · Варт~ Невервінтера
+Wintershield_watchmen · Страж~ Зимнего Щита · Вартов~ Зимового Щита
+Neverwinter_Academy · Невервинтерск~ академи~(?! магии) · Невервінтерськ~ академі~(?! магії)
+Qara · Кар(?:а|ы|е|у|ой) · Кар(?:а|и|і|у|ою)
+Castle_Never · [Зз]ам(?:ок|к~) Невер · [Зз]ам(?:ок|к~) Невер
+Castle_Never · Неверниз~ · Неверниз~
+Halueth_Never · Халуэт~ Невер~ · Галует~ Невер~
+Crypt_of_Vers_Never · Верс~ Невер~ · Верс~ Невер~
+Crypt_of_Vers_Never · Ретригал~ Букбайндер~ · Ретригал~ Букбайндер~
+Dagult_Neverember · (?:Дагульт~ )?Неверембер~ · (?:Дагульт~ )?Неверембер~
+Neverwinter/Neverdeath · Невердэт~ · Невердет~
+Neverwinter_River · [Рр]ек~ Невервинтер · [Рр]іч?к~ Невервінтер
+Neverwinter_Wood · [Лл]ес~ Невервинтер · [Лл]іс~ Невервінтер
+Neverwinter · Невервинтер(?:а|у|ом|е)? · Невервінтер(?:а|у|ом|і|ові)?
+Neverwinter · Эйгерсстор~ · Ейґерсстор~
+Harrag · Харраг~ · Гарраґ~
+Beached_Leviathan · (?:Выброшенн~ на берег )?Левиафан~ · (?:Викинут~ на берег )?Левіафан~
+Palas · Палас(?:а|у|ом)? · Палас(?:а|у|ом)?
+Len-jes · Лен-джес · Лен-джес
+Umi · Уми · Умі
+Sword_Coast · Побережь~ Мечей · Узбережж~ Мечів
+Sea_of_Swords · Мор~ Мечей · Мор~ Мечів
+Ruining · извержени~ Хотноу · виверженн~ Хотноу
+Mount_Hotenow · Хотноу · Хотноу
+Spellplague · Магическ~ чум~ · Магічн~ чум~
+Wailing_Death · Воющ~ смерт~ · Ревуч~ смерт~
+Hall_of_Justice · Зал~ Правосудия · Зал~ Правосуддя
+House_of_Knowledge_(Neverwinter) · Дом~ знаний · Д[оі]м~ знань
+House_of_a_Thousand_Faces · Дом~ тысячи лиц · Д[оі]м~ тисячі облич
+Neverwinter/Blacklake_District · Район~ Голубого озера · Район~ Блакитного озера
+Neverwinter/Blacklake_District · район~ Голубого озера · район~ Блакитного озера
+Neverwinter/Blacklake_District · Голуб~ озер~ · Блакитн~ озер~
+Neverwinter/River_District · Речн~ район~ · Річков~ район~
+Neverwinter/Docks_District · Доков~ район~ · Портов~ район~
+Neverwinter/Beggar's_Nest · Гнезд~ нищих · Гнізд~ жебраків
+Neverwinter/Protector's_Enclave · Анклав~(?: Защитника)? · Анклав~(?: Захисника)?
+Neverwinter/Chasm · Разлом~ · Розлом~
+The_Wall_(Neverwinter) · Стен(?:а(?!,? (?:смежная|рядом с водяными))|е|у|ой) · Стін(?:а(?!,? (?:суміжна|поруч із водяними|поряд))|і|у|ою)
+The_Wall_(Neverwinter) · (?<=\\p{L} )Стены · (?<=\\p{L} )Стіни
+Moonstone_Mask · Маск(?:а|и|е|у|ой)(?: Лунного Камня)? · Мас(?:ка|ки|ці|ку|кою)(?: Місячного Каменю)?
+Liset_Cheldar · Лизет(?: Челдар)? · Лізет(?: Челдар)?
+Ophala_Cheldarstorn · Офал~(?: Челдарсторн)? · Офал~(?: Челдарсторн)?
+Sleeping_Dragon_Bridge · [Мм]ост~ Спящего дракона · (?:[Мм]іст|[Мм]ост~) Сплячого дракона
+Dolphin_Bridge · [Мм]ост~ Дельфина · (?:[Мм]іст|[Мм]ост~) Дельфіна
+Winged_Wyvern_Bridge · [Мм]ост~ Крылатой виверны · (?:[Мм]іст|[Мм]ост~) Крилатої віверни
+Driftwood_Tavern · Топляк~ · Плавник~
+Madame_Rosene · (?:[Мм]адам )?Розен(?:а|ы|е|у|ой) · (?:[Мм]адам )?Розен(?:а|и|і|у|ою)
+Fallen_Tower · Упавш~ башн~ · Впал~ веж~
+Vagdru_One-Ear · (?:Одноух~ )?Вагдру(?: Одноух~)? · (?:Одновух~ )?Вагдру(?: Одновух~)?
+Vansi_Bloodscar · Ванси(?: Кровав~ Шрам~)? · Вансі
+Harpers · Арфист~ · Арфіст~
+Theryis · Тэрис · Теріс
+Toram · Торам~ · Торам~
+Mordai_Vell · Морда~ Велл(?:а|у|ом|е)? · Морда~ Велл(?:а|у|ом|ові|і)?
+Mordai_Vell · Велл(?:а|у|ом|е)? · Велл(?:а|у|ом|ові|і)?
+Vellgard_Manor · Веллгард~ · Веллґард~
+Ashmadai · [Аа]шмада~ · [Аа]шмада~
+Asmodeus · Асмоде~ · Асмоде~
+Cloak_Tower · Башн~ Плаща · Веж~ Плаща
+Many-Starred_Cloak · Многозвёздн~ Плащ~ · Багатозорян~ Плащ~
+Many-Starred_Cloak · Многозвёздных · Багатозоряних
+Many-Starred_Cloak · Маг~ Плаща · Маг~ Плаща
+Shard_of_Night · Оскол~ Ночи · Улам~ Ночі
+Shard_of_Night · Оскол~ Луны · Улам~ Місяця
+Jasmine_(priest) · Жасмин · Жасмін
+Moonshadow_Hall · Чертог~ Лунной Тени · Чертог~ Місячної Тіні
+Selûne · Селунэ · Селуне
+Netheril · [Нн]етерил~ · [Нн]етерил~
+Shadowfell · Царств~ Теней · Царств~ Тіней
+Evernight · Эвернайт~ · Евернайт~
+Kelemvor · Келемвор~ · Келемвор~
+Waterclock_Guild · Гильди~ водяных часов · Гільді~ водяних годинників
+Lucan_Greenharrow · Лукан~ Гринхарроу · Лукан~ Ґрінгарроу
+Saborn_Rendel · Саборн~ Рендел~ · Саборн~ Рендел~
+Durham_Shaw · Дарем~ Шоу · Дарем~ Шоу
+Tarmalune_Trade_House · [Тт]оргов~ дом~ Тармалюна · [Тт]оргов~ д[оі]м~ Тармалуни
+Tarmalune · Тармалюн~ · Тармалун~
+Lylorn · Лилорн~ · Лілорн~
+Laerakond · Возвращённ~ Абейр~ · Повернен~ Абейр~
+Shining_Knight_Arms_&_Armor · Сияющ~ рыцар~ · Сяйн~ лицар~
+Marrok · Маррок~ · Маррок~
+Durga · Дург(?:а|и|е|у|ой) · Дург(?:а|и|у|ою)
+Dannar's_Mechanical_Marvels · Даннар~ · Даннар~
+Jaesor's_Fineware_Porcelain_Works · Джесор~(?: Риндил~)? · Джесор~(?: Рінділ~)?
+The_Mute_Lute · Безмолвн~ лютн~ · Мовчазн~ лютн~
+Rebeth_Laereeryn · Ребет~ Лаэририн~ · Ребет~ Лаер[иі]рин~
+Allis_Lhyssich · Аллис~(?: Лиссич~)? · Алліс~(?: Ліссіч~)?
+Hallowed_Temple_of_Selûne · Священн~ храм~ Селунэ · Священн~ храм~ Селуне
+Trade_of_Blades · Торговл~ клинками · Торгівл~ клинками
+Augustavus_Cale · Августавус~ Кейл~ · Авґуставус~ Кейл~
+Adventurer's_Guild_(Neverwinter) · Гильди~ искателей приключений · Гільді~ шукачів пригод
+Shaundakul_Stables · Брендон~ Кантер~ · Брендон~ Кантер~
+Shaundakul_Stables · Элзпет · Елзпет
+Shaundakul · Шаундакул~ · Шаундакул~
+Bradda · Брадд(?:а|ы|е|у|ой)(?: Мудр~)? · Брадд(?:а|и|і|у|ою)(?: Мудр~)?
+Maskado · Маскадо · Маскадо
+Arcane_(race) · Аркан(?:ы|ов|ам|ами) · Аркан(?:и|ів|ам|ами)
+Pirates'_Skyhold · Небесн~ тверд~ пиратов · Небесн~ тверд~ піратів
+Bartholomew_Blackdagger · Бартоломью(?: Чёрн~ Кинжал~)? · Бартолом’ю(?: Чорн~ Кинджал~)?
+Skull_Fortress · Крепост~ Черепа · Фортец~ Черепа
+Vilebog · Гибл~ болот~ · Згубн~ болот~
+Garrundar · Гаррундар~ · Ґаррундар~
+Shil_Yargo · Шил~ Ярго · Шил~ Ярґо
+Company_Yargo · [Кк]омпани~ Ярго · (?:[Кк]омпані~|[Рр]от~|[Зз]аг[оі]н~) Ярґо
+Merchant_Square_(Neverwinter) · Торгов~ площад~ · Торгов~ площ~
+Merchant_Guild_Hall · Зал~ торговой гильдии · Зал~ торгової гільдії
+Many-Arrows · Многих Стрел · Багатьох Стріл
+Seven_Suns_Trading_Coster · Сем(?:ь|и) солнц · С[іе]ми? сонць
+Dorothea_Linkletter · Дороте~(?: Линклеттер)? · Дороте~(?: Лінклеттер)?
+Tower_of_Solace · Башн~ Утешения · Веж~ Розради
+Rhazzad · Раззад~ · Раззад~
+Tyr's_Eye · Тирс-А~ · Тірс-А~
+Twisted_Fane · Искажённ~ святилищ~ · Спотворен~ святилищ~
+Plaguechanged_Warrens · Логов~ изменённых Чумой · Лігв~ змінених Чумою
+Cauldron_of_Blue_Fire · Кот[её]?л~ синего огня · Казан~ синього вогню
+Symphony_of_Madness · Симфони~ безумия · Симфоні~ божевілля
+Xxiphu · Ксифу · Ксіфу
+Abolethic_Sovereignty · Владычеств~(?: аболетов)? · Владарюванн~(?: аболетів)?
+Far_Realm · Дальн~ Предел~ · Далек~ Меж~
+Starshine_Academy · Академи~ Звёздного сияния · Академі~ Зоряного сяйва
+Shining_Serpent_Inn · Сияющ~ зме~ · Сяйн~ змі~
+The_Board_Laid_Bare · Накрыт~ стол~ · Накрит~ ст[оі]л~
+The_Board_Laid_Bare · Калудус~ · Калудус~
+Sune · Сун(?:а|ы|е|у|ой) · Сун(?:а|и|і|у|ою)
+Temple_of_Waukeen_(Neverwinter) · [Хх]рам~ Вокин · [Хх]рам~ Вокін
+Waukeen · Вокин · Вокін
+King_of_Shadows · Корол~ Теней · Корол~ Тіней
+Kalach-Cha · Калач-Ча · Калач-Ча
+Vanteen's_Siphon · Сифон~ Вантина · Сифон~ Вантіна
+Sand_(individual) · Сэнд~ · Сенд~
+Sunken_Flagon · Затонувш~ кружк~ · Затонул~ кух[оі]?л~
+Duncan_Farlong · Дункан~(?: Фарлонг~)? · Дункан~(?: Фарлонг~)?
+Shandra_Jerro · Шандр~ Джерро · Шандр~ Джерро
+Josef_Linkletter · Йозеф~(?: Линклеттер~)? · Йозеф~(?: Лінклеттер~)?
+Volothamp_Geddarm · Воло · Воло
+Deekin_Scalesinger · Дикин~ · Дікін~
+Kraken_Society · Обществ~ Кракена · Товариств~ Кракена
+Arlon_Bladeshaper · Арлон~(?: Бладшейпер~)? · Арлон~(?: Бладшейпер~)?
+Sons_of_Alagondar · Сын~ Алагондара · Син~ Алагондара
+Sons_of_Alagondar · Сын(?:ы|ов|ам|ами|ах) · Син(?:и|ів|ам|ами|ах)
+Graycloaks_of_Neverwinter · Сер~ Плащ~ · Сір~ Плащ~
+Nasher_Alagondar · (?:[Кк]орол~|[Лл]орд~) Нашер~ · (?:[Кк]орол~|[Лл]орд~) Нашер~
+Sons_of_Alagondar · Нашер(?:ы|ов|ам|ами|ах) · Нашер(?:и|ів|ам|ами|ах)
+Nasher_Alagondar · Нашер(?:а|у|ом|е)?(?: Алагондар~)? · Нашер(?:а|у|ом|ові|і)?(?: Алагондар~)?
+Nasher_Alagondar · [Лл]орд~ Алагондар(?:а|у|ом)? · [Лл]орд~ Алагондар(?:а|у|ом|ові)?
+Alagondar · Алагондар~ · Алагондар~
+Cymril · Симрил~ · Сімріл~
+Dead_Rats · Мёртв~ Крыс~ · Мертв~ Щур~
+Rsolk · Рсолк~ · Рсолк~
+Toytere · Тойтер~ · Тойтер~
+Tomb_of_the_Betrayers · [Гг]робниц~ предателей · [Гг]робниц~ зрадників
+Fenthick_Moss · Фентик~ Мосс~ · Фентік~ Мосс~
+Aribeth_de_Tylmarande · Арибет(?: де Тильмаранд)? · Арібет(?: де Тільмаранд)?
+Desther_Indelayne · Дестер~(?: Инделейн~)? · Дестер~(?: Інделейн~)?
+Spivey_Liethennson · Спайви(?: Лиетеннсон~)? · Спайві(?: Лієтеннсон~)?
+Atlavast · Атлаваст~ · Атлаваст~
+Sabine · Сабин(?:а|ы|е|у|ой) · Сабін(?:а|и|і|у|ою)
+Mintarn · Минтарн~ · Мінтарн~
+Soman_Galt · Соман~ Галт~ · Соман~ Ґалт~
+Soman_Galt · Галт(?:а|у|ом|е)? · Ґалт(?:а|у|ом|ові|і)?
+Jelvus_Grinch · Джелвус~ Гринч~ · Джелвус~ Ґрінч~
+Herzgo_Alegni · (?:Херцго )?Алегни · (?:Герцґо )?Алеґні
+Artemis_Entreri · Баррабус~(?: Сер~)? · Баррабус~(?: Сір~)?
+Valindra_Shadowmantle · Валиндр~(?: Шэдоумантл)? · Валіндр~(?: Шедоумантл)?
+Arklem_Greeth · Арклем~ Грит~ · Арклем~ Ґріт~
+Host_Tower_of_the_Arcane · Главн~ Башн~ Тайного Знания · Головн~ Веж~ Таємного Знання
+Arcane_Brotherhood · Тайн~ Братств~ · Таємн~ Братств~
+Red_Wizards · Красн~ Волшебник~ · Червон~ Чарівник~
+Thay · Тэ(?:й|я|ю|ем|е) · Те(?:й|я|ю|єм|ї)
+Thay · тэйск~ · тейськ~
+Cult_of_the_Dragon · Культ~ Дракона · Культ~ Дракона
+Azharzel · Азарзел~ · Азарзел~
+Monini_Crypts · (?:(?:Романи|Зами) )?Монини · (?:(?:Романі|Замі) )?Моніні
+Hallix_Mausoleum · Халликс~ · Галлікс~
+Jerot_Galgin · Джерот~ Галджин~ · Джерот~ Ґалджин~
+Vecna · Векн(?:а|ы|е|у|ой) · Векн(?:а|и|і|у|ою)
+Shroud_of_Souls · Саван~(?: душ)? · Саван~(?: душ)?
+Morlanth · Морлант · Морлант
+Karr_Nevrim · Карр~ Неврим~ · Карр~ Неврим~
+Iliyanbruen · Илиянбруэн~ · Іліянбруен~
+Illusk · Иллуск~ · Іллуск~
+Morag · Мораг · Мораг
+History_of_Neverwinter · Кам~-Источник~ · Кам~-Джерел~
+Maugrim_Korothir · Маугрим~ · Маугрім~
+Creator_race · (?:рас~-создател~|рас~-творц~) · рас~-творц~
+Sarrukh · [Сс]аррух~ · [Сс]аррух~
+Neverwinter/Beggar's_Nest · Гульнан · Гульнан
+Neverwinter/Blacklake_District · Мелданен~ · Мелданен~
+Bloodsailors · Кровав~ Моряк~ · Кривав~ Моряк~
+Vengaul_Bloodsail · Венгаул~(?: Бладсейл~)? · Венгаул~(?: Бладсейл~)?
+Bloodsailors · Каллик~ · Каллік~
+Globe_of_the_Third_Eye · Сибелл~ Артис · Сибелл~ Артіс
+Helm's_Hold · Оплот~ Хельма · Оплот~ Гельма
+Rohini · Пророчиц~ · Пророчиц~
+Gauntlgrym · Гаунтлгрим~ · Ґаунтлґрим~
+Leilon · Лейлон~ · Лейлон~
+Gallio_Elibro · Галлио Элибро · Галліо Елібро
+High_Tower_of_Thalivar · Таливар~ · Талівар~
+Luskan · Лускан(?:а|у|ом|е)? · Лускан(?:а|у|ом|ові|і)?
+Luskan · лусканск~ · лусканськ~
+Waterdeep · Глубоководь~ · Глибоководд~
+Baldur's_Gate · Врат~ Балдура · Брам~ Балдура
+Amn · Амн(?:а|у|ом|е)? · Амн(?:а|у|ом|і)?
+Candlekeep · Кэндлкип~ · Кендлкіп~
+Xinlenal · Ксинленал~ · Ксінленал~
+Faerûn · Фаэрун~ · Фаерун~
+Toril · Торил~ · Торил~
+Abeir · Абейр~ · Абейр~
+Underdark · Подземь~ · Підзем’~
+Oghma · Огм(?:а|ы|е|у|ой) · Огм(?:а|и|і|у|ою)
+Tyr · Тир(?:а|у|ом|е)? · Тір(?:а|у|ом|ові|і)?
+Torm · Торм(?:а|у|ом|е)? · Торм(?:а|у|ом|ові|і)?
+Savras · Саврас~ · Саврас~
+Lolth · Ллос · Ллос
+Neverwinter_Guard · Страж(?:а|и(?! остались прежние)|е|у|ей) · Варт(?:а|и|і|у|ою)
+Aboleth · [Аа]болет~ · [Аа]болет~
+Tiefling · [Тт]ифлинг~ · [Тт]ифлінг~
+Genasi · [Гг]енази · [Гг]енасі
+Sahuagin · [Сс]ахуагин~ · [Сс]ахуагін~
+Wererat · [Кк]рысолюд~ · [Щщ]уролюд~
+Lich · [Лл]ич(?:а|у|ом|и|ей)? · [Лл]іч(?:а|у|ем|і|ів|еві)?
+Dracolich · [Дд]раколич~ · [Дд]раколіч~
+Kobold · [Кк]обольд~ · [Кк]обольд~
+Lizardfolk · [Лл]юдоящер~ · [Лл]юдоящер~
+Yuan-ti · [Юю]ань-ти · [Юю]ань-ті
+Githyanki · [Гг]итьянки · [Ґґ]ітьянкі
+Helmed_horror · [Шш]лемоносн~ ужас~ · [Шш]оломн~ жах~
+Water_elemental · [Вв]одн~ элементал~ · [Вв]одян~ елементал~
+Primordial · [Пп]редтеч~ · [Пп]редтеч~
+Drow · [Дд]роу · [Дд]роу
+Devil · [Дд]ьявол~ · [Дд]иявол~
+Gnoll · [Гг]нолл~ · [Гг]нол~
+Kraken · кракен~ · кракен~
+Black_dragon · [Чч]ёрн~ дракон~ · [Чч]орн~ дракон~
+Skyship · [Нн]ебесн~ кораб~ · [Нн]ебесн~ кораб~
+`;
+const word=pattern=>pattern.replaceAll('~','\\p{Ll}*').replaceAll(' ','\\s+').replaceAll('<=\\p{L}\\s+','<=\\p{L}\\s');
+const rows=table.trim().split('\n').map(line=>line.split(' · '));
+const names=Object.fromEntries(['ru','uk'].map((language,index)=>[language,new RegExp('(?<![\\p{L}\\d’-])(?:'+rows.map(row=>'('+word(row[index+1])+')').join('|')+')(?![\\p{L}\\d])','gu')]));
+export const wikiAddress=article=>ADDRESS+encodeURI(article).replaceAll("'",'%27').replaceAll('&','%26');
+export const wikiArticles=[...new Set(rows.map(([article])=>article))];
+// Links the first mention of every article in ready HTML. `seen` collects the
+// linked articles, so notes shown under a text do not repeat its links.
+// Titles, existing links and tags themselves stay as they are.
+export function linkNames(html,language,seen=new Set()) {
+  let closed=0;
+  return html.split(/(<[^>]*>)/).map(part=>{
+    if(part.startsWith('<')){if(/^<(a|h\d|strong)\b/i.test(part))closed++;else if(/^<\/(a|h\d|strong)\b/i.test(part))closed--;return part;}
+    if(closed)return part;
+    return part.replace(names[language],(found,...groups)=>{
+      const article=rows[groups.findIndex(group=>group!==undefined)][0];
+      if(seen.has(article))return found;
+      seen.add(article);
+      return '<a href="'+wikiAddress(article)+'" target="_blank" rel="noopener noreferrer">'+found+'</a>';
+    });
+  }).join('');
+}

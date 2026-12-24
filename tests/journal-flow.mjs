@@ -54,13 +54,20 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
 
   // A new module version: an untouched earlier text follows it, a rewritten one stays.
   const refreshed=await gm.evaluate(async({MAP,OLD})=>{
-    const {updateMap,recordFor,mapState}=await import('/modules/gem-maps/state.mjs'),{composeText}=await import('/modules/gem-maps/records.mjs'),{syncReferenceTexts}=await import('/modules/gem-maps/migration.mjs');
+    const {updateMap,recordFor,mapState}=await import('/modules/gem-maps/state.mjs'),{composeText,pageText,guideText}=await import('/modules/gem-maps/records.mjs'),{syncReferenceTexts}=await import('/modules/gem-maps/migration.mjs');
     const place=(await (await fetch('/modules/gem-maps/data/places.json')).json()).find(place=>place.id==='justice');
     await updateMap(MAP,map=>{map.points.justice ??= recordFor(place,MAP);map.points.justice.ru.text='<p>'+OLD+'</p>';map.points.justice.uk.text='<p>Свій текст ведучого</p>';});
     const count=await syncReferenceTexts(),again=await syncReferenceTexts(),{ru,uk}=mapState(MAP).points.justice;
-    return {count,again,ru:ru.text===composeText(place.ru,'ru'),uk:uk.text};
+    // Pages of 0.31 hold the same words without links; a link of the GM is a change.
+    const plain=composeText(place.ru,'ru'),own=composeText(place.uk,'uk').replace('</p>',' <a href="https://example.com/">ссылка</a></p>'),notes=guideText(place,'ru');
+    await updateMap(MAP,map=>{map.points.justice.ru.text=plain;map.points.justice.uk.text=own;map.points.justice.notes=notes.replace(/<a [^>]*>([^<]*)<\/a>(?!<\/li>)/g,'$1');});
+    const links=[await syncReferenceTexts(),await syncReferenceTexts()],after=mapState(MAP).points.justice;
+    return {count,again,ru:ru.text===pageText(place,'ru'),uk:uk.text,links,linked:after.ru.text===pageText(place,'ru') && after.notes===notes && after.uk.text===own};
   },{MAP,OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
-  assert.deepEqual(refreshed,{count:1,again:0,ru:true,uk:'<p>Свій текст ведучого</p>'});report.checks.push('earlier-module-text-follows-new-version');
+  assert.deepEqual(refreshed,{count:1,again:0,ru:true,uk:'<p>Свій текст ведучого</p>',links:[1,0],linked:true});report.checks.push('earlier-module-text-follows-new-version','untouched-pages-receive-wiki-links');
+  // Canon names lead to the wiki from the card.
+  await select(gm,'justice');const wiki=card.locator('.nw-summary a[href="https://forgottenrealms.fandom.com/wiki/Dagult_Neverember"]');await wiki.waitFor();
+  assert.equal(await wiki.count(),1);assert.equal(await wiki.getAttribute('target'),'_blank');await shot(gm,'gm-wiki-links');report.checks.push('canon-names-open-the-wiki');
   // Notes that come with the module are shown to the GM on the card.
   const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.history.split('\n\n')[0],text:place.ru.description.split('\n').pop()})));
   const example=guided.find(place=>place.id!==target && place.id!=='justice');

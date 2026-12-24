@@ -38,6 +38,6 @@ test('service defaults reach an existing page without replacing its text, and on
 });
 test('a bundled place becomes a page with all its paragraphs',async()=>{
  const f=await fixture(),record=recordFor({...f.source,id:'gate',ru:{...f.source.ru,lore:'A <b> & B'}},map);
- assert.equal(record.ru.text,'<p>A &lt;b&gt; &amp; B</p><p><strong>Услуги:</strong> Стража</p><h3>Реконструкция на 1492 год</h3><p>Допущение</p>');
+ assert.equal(record.ru.text,'<p>A &lt;b&gt; &amp; B</p><p><strong>Услуги:</strong> <a href="https://forgottenrealms.fandom.com/wiki/Neverwinter_Guard" target="_blank" rel="noopener noreferrer">Стража</a></p><h3>Реконструкция на 1492 год</h3><p>Допущение</p>');
  assert.equal(record.search.ru,'Стража');assert.deepEqual(record.ownership,{default:0});
 });

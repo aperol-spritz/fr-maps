@@ -77,8 +77,8 @@ try {
     const {mapState}=await import('/modules/gem-maps/state.mjs');
     const all=game.settings.storage.get('world').contents,pick=id=>Object.fromEntries(all.filter(d=>d.key.startsWith(id+'.')).map(d=>[d.key.slice(id.length+1),d._source.value]));
     const maps=game.journal.filter(j=>j.flags[ID]?.map).map(j=>j.toObject());
-    const {composeText}=await import('/modules/gem-maps/records.mjs'),places=await (await fetch('/modules/gem-maps/data/places.json')).json();
-    const reference=Object.fromEntries(places.map(place=>[place.id,{ru:composeText(place.ru,'ru'),uk:composeText(place.uk,'uk')}]));
+    const {pageText}=await import('/modules/gem-maps/records.mjs'),places=await (await fetch('/modules/gem-maps/data/places.json')).json();
+    const reference=Object.fromEntries(places.map(place=>[place.id,{ru:pageText(place,'ru'),uk:pageText(place,'uk')}]));
     return {reference,next:pick(ID),old:pick(OLD),language:game.settings.get(ID,'language'),own:game.journal.filter(j=>j.flags[OLD]).map(j=>j.toObject()),maps,states:Object.fromEntries(maps.map(j=>[j.flags[ID].map.image,mapState(j.flags[ID].map.image)]))};
   },{ID,OLD});
   const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

@@ -2,7 +2,7 @@ import {ID} from './id.mjs';
 import {layerMap,currentLayer,CITY_MAP} from './layers.mjs';
 import {defaultMaps} from './defaults.mjs';
 import {mapJournal,readMap,readSettings,readPages,writeMap,pageChanges} from './storage.mjs';
-import {composeText,searchWords,guideText,textHash} from './records.mjs';
+import {pageText,searchWords,guideText,textHash} from './records.mjs';
 import {groupedPlaces} from './list-groups.mjs';
 export {ID};
 export const BUNDLED_MAP=CITY_MAP;
@@ -42,7 +42,7 @@ export function recordFor(place,map) {
 const placement=['x','y','en','category','aliases','asset','color','size','period','position','related','district','shape','territoryOnly','keepMarker','omitEnglish','regionOrder','regionLabel'];
 const print=value=>textHash(JSON.stringify(value ?? null));
 function newRecord(place,map) {
-  const local=language=>({name:place[language].name,text:composeText(place[language],language)});
+  const local=language=>({name:place[language].name,text:pageText(place,language)});
   const record={id:place.id,custom:Boolean(place.custom || place.area),area:place.area,map,
     x:place.x,y:place.y,en:place.en,category:place.category,ru:local('ru'),uk:local('uk'),search:{ru:searchWords(place.ru),uk:searchWords(place.uk)},
     aliases:place.aliases ?? [],asset:place.asset ?? '',color:place.color??null,size:place.size??null,period:place.period,position:copy(place.position),related:place.related ?? [],district:place.district,

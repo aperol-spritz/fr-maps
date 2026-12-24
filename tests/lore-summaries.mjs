@@ -22,7 +22,7 @@ export async function loreSummaries(page,report){
   assert.equal(await atlas.locator('[data-period-filter]').isVisible(),false);
   const stored=await page.evaluate(async()=>{
     const journals=await game.packs.get('gem-maps.city').getDocuments();
-    return journals.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.contents.map(p=>({key:p.getFlag('gem-maps','key'),id:p.id,html:p.text.content}))}));
+    return journals.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.contents.map(p=>({key:p.getFlag('gem-maps','key'),id:p.id,html:p.text.content.replace(/<\/?a\b[^>]*>/g,"")}))}));
   });
   assert.deepEqual(stored.map(j=>j.language).sort(),['ru','uk']);
   for(const journal of stored){

@@ -49,6 +49,14 @@ worlds use `data/text-history.json` to replace pages that still hold an earlier
 module text and to keep texts rewritten by the GM. Rewrite in your own words;
 do not copy passages from the books.
 
+Every page links the first mention of each canon name to the Forgotten Realms Wiki
+(the owner's rule); the notes link only what the text above them did not. `wiki.mjs`
+holds the glossary, Russian and Ukrainian forms side by side, and `pageText` and
+`guideText` apply it; never write links into the JSON. A new canon name in a text
+needs a line in the glossary. The wiki refuses automated requests: confirm that an
+article exists by a web search or an XML export of the owner, and point a name
+without an article to the one that tells about it. Texts of a world get no links.
+
 The undercity (0.25.0) is the layer `underground`: `data/underground.json` holds
 its places, `assets/under-neverwinter.webp` its picture, drawn by
 `tools/undercity/`. A card needs a basis in published lore, named in

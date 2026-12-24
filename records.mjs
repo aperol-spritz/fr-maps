@@ -1,3 +1,4 @@
+import {linkNames} from './wiki.mjs';
 // Location records: conversion of plain reference texts and validation of
 // data that a page owner could have changed outside this module.
 export const categories=['landmark','temple','water','inn','district','shop','service'];
@@ -18,6 +19,9 @@ export function composeText(local,language) {
     return (title?'<h3>'+title+'</h3>':'')+paragraphs(local[field]);
   }).join('');
 }
+// The text of a bundled place as its page shows it: every canon name leads to
+// the wiki once. Texts written in the world are never linked.
+export const pageText=(place,language,seen)=>linkNames(composeText(place[language],language),language,seen);
 const noteTitles={
   ru:{history:'История',reconstruction:'Реконструкция для 1492'},
   uk:{history:'Історія',reconstruction:'Реконструкція для 1492'}
@@ -36,18 +40,23 @@ export function composeSources(sources,language) {
   const links=(sources ?? []).filter(source=>/^https:\/\//.test(source?.url ?? '')).map(source=>'<li><a href="'+escapeHTML(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(source.label)+'</a></li>');
   return links.length?'<p><strong>'+(language==='uk'?'Джерела':'Источники')+'</strong></p><ul>'+links.join('')+'</ul>':'';
 }
-// The complete GM notes of a bundled place, as they are stored on its notes page.
+// The complete GM notes of a bundled place, as they are stored on its notes
+// page. They are read under the text, so they link only what the text did not.
 export function guideText(place,language) {
-  const other=language==='uk'?'ru':'uk',notes=composeNotes(place?.[language]?.gm?place[language]:place?.[other],language);
+  const other=language==='uk'?'ru':'uk',own=place?.[language]?.gm?language:other,seen=new Set();
+  if(place?.[language])pageText(place,language,seen);
+  const notes=linkNames(composeNotes(place?.[own],language),own,seen);
   return notes && notes+composeSources(place.sources,language);
 }
 // Reference texts are compared without markup and spacing: an editor may
-// rewrite both without anyone changing a word.
+// rewrite both without anyone changing a word. Links count: where the prose
+// leads is a part of what the module, or the GM, has written.
 const entities={amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",nbsp:' '};
-export const plainText=html=>String(html ?? '').replace(/<[^>]*>/g,' ').replace(/&(amp|lt|gt|quot|#39|nbsp);/g,(_,name)=>entities[name]).replace(/\s+/g,' ').trim();
+export const plainText=html=>String(html ?? '').replace(/<\/?a\b[^>]*>/gi,'').replace(/<[^>]*>/g,' ').replace(/&(amp|lt|gt|quot|#39|nbsp);/g,(_,name)=>entities[name]).replace(/\s+/g,' ').trim();
+const proseLinks=html=>[...String(html ?? '').replace(/<li\b[\s\S]*?<\/li>/gi,'').matchAll(/<a\b[^>]*?\shref="([^"]*)"/gi)].map(([,address])=>'\n'+address).join('');
 export function textHash(html) {
   let a=0xdeadbeef,b=0x41c6ce57;
-  for(const char of plainText(html)){const code=char.codePointAt(0);a=Math.imul(a^code,2654435761);b=Math.imul(b^code,1597334677);}
+  for(const char of plainText(html)+proseLinks(html)){const code=char.codePointAt(0);a=Math.imul(a^code,2654435761);b=Math.imul(b^code,1597334677);}
   a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
   b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
   return (4294967296*(2097151&b)+(a>>>0)).toString(36);

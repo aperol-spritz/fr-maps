@@ -5,7 +5,7 @@ it: since 0.31.0 the title on a card always opens the journal of the map in the 
 (see `fillJournal` in `state.mjs`).
 
 The existing root manifest already declares `city`, label
-**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-canon-20261224`.
+**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-links-20261224`.
 Its collection ID is `gem-maps.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.

@@ -20,7 +20,7 @@ test('player lore is developed prose, retains identities and excludes editorial 
   assert.doesNotMatch(prose,/\b(?:149[3-9]|15\d\d)\b/,place.id+' contains a later event');
   const journalId=createHash('sha256').update(language).digest('hex').slice(0,16);
   const compiled=pages.find(row=>row.key.startsWith('!journal.pages!'+journalId+'.')&&row.value.flags['gem-maps'].key===place.id);
-  const html=compiled.value.text.content,paragraphs=local.description.split('\n\n'),open=html.replace(/<section class="secret"[\s\S]*?<\/section>/,'');
+  const html=compiled.value.text.content,paragraphs=local.description.split('\n\n'),open=html.replace(/<section class="secret"[\s\S]*?<\/section>/,'').replace(/<\/?a\b[^>]*>/g,'');
   for(const paragraph of paragraphs)assert.ok(open.includes('<p>'+paragraph+'</p>'),place.id+' description');
   assert.ok(html.indexOf(paragraphs[0])<html.indexOf('<footer'));
   assert.equal(html.includes('<section class="secret"'),Boolean(local.gm),place.id+' GM notes');

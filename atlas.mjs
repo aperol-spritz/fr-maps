@@ -9,7 +9,7 @@ import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,point
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,fillJournal,syncTerritoryDefaults,copy} from './state.mjs';
 import {isMapJournal,mapJournal,locationPage,notesPages} from './storage.mjs';
-import {textFor,composeText,guideText,notesFor} from './records.mjs';
+import {textFor,pageText,guideText,notesFor} from './records.mjs';
 import {registerJournalView,refreshJournals} from './journal-view.mjs';
 import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
@@ -203,7 +203,7 @@ async function createAtlas() {
     close.textContent=labels[language].close;close.onclick=()=>reader.close();reader.append(heading,body,close);
     const fill=()=>{
       const current=canViewMap(baseMap) && places().find(p=>p.id===place.id);if(!current){reader.close();return;}
-      heading.textContent=nameFor(current,language);showText(body,current.record?textFor(current,language):composeText(current[language],language),locationPage(baseMap,place.id),language);
+      heading.textContent=nameFor(current,language);showText(body,current.record?textFor(current,language):pageText(current,language),locationPage(baseMap,place.id),language);
     };
     // Access and text follow the journal while the reader stays open.
     const watched=['updateJournalEntry','deleteJournalEntry','updateJournalEntryPage','deleteJournalEntryPage'].map(hook=>[hook,Hooks.on(hook,document=>{if(isMapJournal(document.parent ?? document))fill();})]);
@@ -343,7 +343,7 @@ async function createAtlas() {
     // place shows the current reference text of the module.
     const saved=selected.record;
     if(saved)showText(summary,textFor(selected,language),locationPage(baseMap,selected.id),language);
-    else showText(summary,composeText(selected[language],language),undefined,selected.id+'/'+language);
+    else showText(summary,pageText(selected,language),undefined,selected.id+'/'+language);
     const button=document.createElement('button');button.textContent=t.full;
     button.onclick=()=>openLocationJournal(selected);
     button.hidden=true;heading.className='nw-location-heading';const titleButton=document.createElement('button');titleButton.dataset.openJournal='';titleButton.textContent=heading.textContent;titleButton.onclick=button.onclick;heading.replaceChildren(titleButton);card.append(heading,summary,button);

@@ -247,6 +247,9 @@
 .nw-rich-text h1,.nw-rich-text h2,.nw-rich-text h3,.nw-rich-text h4 { margin:10px 0 4px; border:0; color:#4a3320; font-size:1.08em; font-weight:700; }
 .nw-rich-text img,.nw-rich-text video { display:block; max-width:100%; height:auto; margin:6px auto; border:0; }
 .nw-rich-text a.content-link { color:#3d2c1a; background:#f9edcf; border-color:#b49b6e; }
+/* Foundry colours links for dark sheets; on parchment they need a darker ink. */
+.nw-rich-text a:not(.content-link) { color:#7d3210; text-decoration-color:#7d321080; text-underline-offset:2px; }
+.nw-rich-text a:not(.content-link):hover { color:#a5410f; text-decoration-color:currentColor; text-shadow:none; }
 .nw-gm-notes { margin:10px 0; padding-top:8px; border-top:1px dashed #9b805b; }
 .nw-gm-notes h4 { margin:0 0 4px; }
 .nw-atlas .nw-gm-notes h4 button { width:auto; min-height:0; padding:2px 0; border:0; background:transparent; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
