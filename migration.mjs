@@ -1,6 +1,6 @@
 import {ID,OLD_ID,ROOT} from './id.mjs';
 import {copy,defaults,updateMap,mapState} from './state.mjs';
-import {layerMap} from './layers.mjs';
+import {layerMap,bundledMaps} from './layers.mjs';
 import {createMap,mapJournal} from './storage.mjs';
 import {convertRecord,composeText,searchWords,textHash,knownTexts} from './records.mjs';
 // One-time copy of data saved under the package ID used before 0.21.0.
@@ -39,9 +39,12 @@ export async function migrateWorld(primary) {
   return copied+await copySettings(userKeys,game.user.id);
 }
 export async function bundledPlaces() {
-  const response=await fetch(foundry.utils.getRoute(ROOT+'data/places.json'));
-  if(!response.ok)throw Error('places.json '+response.status);
-  return new Map((await response.json()).map(place=>[place.id,place]));
+  const files=await Promise.all(['places.json','underground.json'].map(async name=>{
+    const response=await fetch(foundry.utils.getRoute(ROOT+'data/'+name));
+    if(!response.ok)throw Error(name+' '+response.status);
+    return response.json();
+  }));
+  return new Map(files.flat().map(place=>[place.id,place]));
 }
 export async function textHistory() {
   const response=await fetch(foundry.utils.getRoute(ROOT+'data/text-history.json'));
@@ -51,8 +54,12 @@ export async function textHistory() {
 // A new module version brings new reference texts. A page that still holds an
 // earlier reference text follows it; a text changed in the world stays.
 export async function syncReferenceTexts() {
-  const map=layerMap('city');
-  if(game.settings.get(ID,'storageVersion')<1 || !mapJournal(map))return 0;
+  if(game.settings.get(ID,'storageVersion')<1)return 0;
+  let count=0;
+  for(const map of new Set(Object.keys(bundledMaps).map(layerMap)))if(mapJournal(map))count+=await syncMapTexts(map);
+  return count;
+}
+async function syncMapTexts(map) {
   const [places,known]=await Promise.all([bundledPlaces(),textHistory()]),stale=[];
   for(const record of Object.values(mapState(map).points)) {
     const place=places.get(record.id);

@@ -9,7 +9,9 @@ The original map files and their visible author notices are preserved:
   edited from the user-supplied `1qbemh1qbemh.jpg` on 2026-11-15 with the
   built-in image editor. The exterior white background was removed; the
   original parchment decoration remains available as the default design.
-- `assets/underground-pending.svg`: a neutral placeholder, not a geographic map.
+- `assets/under-neverwinter.webp`: the undercity, drawn by code for this module on
+  the same 3200x2256 sheet as the city map, which shows through as a pale
+  background. No caption is painted on it: names are map captions and markers.
 - `assets/journals/pins/*.gif`: six user-uploaded animated location images,
   copied unchanged from the koban world's `neverwinter-icons` folder. Included
   in both language journals and as the atlas's default location pin images.

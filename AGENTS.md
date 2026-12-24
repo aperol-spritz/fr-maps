@@ -38,6 +38,13 @@ words for the GM only. After changing texts run `node tools/text-history.mjs`:
 worlds use `data/text-history.json` to replace pages that still hold an earlier
 module text and to keep texts rewritten by the GM. Rewrite in your own words;
 do not copy passages from the books.
+
+The undercity (0.25.0) is the layer `underground`: `data/underground.json` holds
+its places, `assets/under-neverwinter.webp` its picture, drawn by
+`tools/undercity/`. Never paint text on a map picture: areas are named by
+`regionLabel`, spots by markers. Fog of war (`fog.mjs`) is a fixed bit grid in
+the map flag; whatever the players' window draws or lists must respect
+`playerFog`.
 `tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and

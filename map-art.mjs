@@ -11,7 +11,7 @@ function svgLayer(stage,name) {
   stage.append(svg);
   return svg;
 }
-export function renderTerritories(stage,places,choose,tooltip,labelFor=place=>place.ru.name,commitLabel) {
+export function renderTerritories(stage,places,choose,tooltip,labelFor=place=>place.ru.name,commitLabel,explored=()=>true) {
   const atlas=stage.closest('.nw-atlas'),viewport=stage.closest('.nw-viewport');
   atlas.querySelector('.nw-region-picker')?.remove();stage.querySelector('.nw-territory-labels')?.remove();
   const svg=svgLayer(stage,'nw-territories');
@@ -19,7 +19,7 @@ export function renderTerritories(stage,places,choose,tooltip,labelFor=place=>pl
   const area=place=>Math.abs(place.shape.points.reduce((sum,p,i,list)=>{const next=list[(i+1)%list.length];return sum+p[0]*next[1]-next[0]*p[1];},0));
   const eligible=places.filter(place=>!place.shape?.hidden && Array.isArray(place.shape?.points) && place.shape.points.length>=3 && place.shape.points.every(point=>Array.isArray(point) && point.length===2 && point.every(Number.isFinite))).sort((a,b)=>(a.regionOrder ?? 0)-(b.regionOrder ?? 0)||area(b)-area(a));
   const byId=new Map(eligible.map(p=>[p.id,p]));
-  const blocked=()=>['nw-placing','nw-drawing','nw-editing-region','nw-measuring'].some(name=>viewport.classList.contains(name));
+  const blocked=()=>['nw-placing','nw-drawing','nw-fogging','nw-editing-region','nw-measuring'].some(name=>viewport.classList.contains(name));
   function picker(event,fallback){
     if(blocked())return;event.preventDefault();
     atlas.querySelector('.nw-region-picker')?.remove();
@@ -56,7 +56,7 @@ export function renderTerritories(stage,places,choose,tooltip,labelFor=place=>pl
     tooltip(polygon,place);
     svg.append(polygon);
     const options=place.regionLabel;
-    if(options?.enabled && (game.user.isGM || options.audience!=='gm')){
+    if(options?.enabled && (game.user.isGM || options.audience!=='gm') && explored(options.x ?? place.x,options.y ?? place.y)){
       const label=document.createElement('button');label.className='nw-region-label';label.dataset.regionLabel=place.id;label.textContent=labelFor(place);
       Object.assign(label.style,{left:(options.x ?? place.x)+'%',top:(options.y ?? place.y)+'%'});applyLabelStyle(label,options);
       label.onclick=event=>select(event,place);label.oncontextmenu=event=>picker(event,place);
@@ -123,7 +123,7 @@ export function draggablePin(pin,place,map,onError,commit=(place,x,y)=>movePoint
   pin.addEventListener('click',event=>{if(dragged) {dragged=false;event.stopImmediatePropagation();}},true);
 }
 const pathFor=points=>points.map(([x,y],index)=>(index?'L':'M')+x.toFixed(3)+','+y.toFixed(3)).join(' ');
-export function renderDrawings(stage,map) {
+export function renderDrawings(stage,map,explored=()=>true) {
   const svg=svgLayer(stage,'nw-drawings');
   stage.querySelector('.nw-drawing-labels')?.remove();
   const labels=document.createElement('div');labels.className='nw-drawing-labels';stage.append(labels);
@@ -137,7 +137,7 @@ export function renderDrawings(stage,map) {
     path.dataset.stroke=data.id;
     path.dataset.shared=String(Boolean(data.owner || shared?.[strokeKey(data.id)]));
     svg.append(path);
-    if(data.label && data.points.length) {
+    if(data.label && data.points.length && explored(...data.points[data.points.length-1])) {
       const label=document.createElement('span');label.className='nw-drawing-label';label.dataset.strokeLabel=data.id;
       label.textContent=data.label;const anchor=data.points[data.points.length-1];
       Object.assign(label.style,{left:anchor[0]+'%',top:anchor[1]+'%'});labels.append(label);

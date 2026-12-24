@@ -149,7 +149,7 @@ export function configureMap(viewport, stage, image, output, saved) {
     changeZoom(zoom*Math.exp(-Math.max(-200,Math.min(200,event.deltaY))*.002),event.clientX,event.clientY);
   },{passive:false});
   viewport.onpointerdown=event=>{
-    if(event.button!==0 || event.target.closest('button') || ['nw-placing','nw-drawing','nw-editing-region','nw-measuring'].some(name=>viewport.classList.contains(name))) return;
+    if(event.button!==0 || event.target.closest('button') || ['nw-placing','nw-drawing','nw-fogging','nw-editing-region','nw-measuring'].some(name=>viewport.classList.contains(name))) return;
     event.preventDefault();
     const initial={x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
     let moved=false;

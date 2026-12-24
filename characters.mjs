@@ -64,11 +64,11 @@ export function characterTools(map,onPlace,onLocate){
   }
   ui.show();
 }
-export function renderCharacters(stage,map,history){
+export function renderCharacters(stage,map,history,explored=()=>true){
   stage.querySelectorAll('.nw-character').forEach(e=>e.remove());
   if(permission(mapSettingsOf(map).ownership)<2)return;
   for(const record of Object.values(mapSettingsOf(map).characters ?? {})){
-    const actor=game.actors.get(record.actorId);if(!actor)continue;
+    const actor=game.actors.get(record.actorId);if(!actor || (!owner(actor) && !explored(record.x,record.y)))continue;
     const token=document.createElement('button');token.className='nw-character';token.dataset.character=actor.id;token.setAttribute('aria-label',actor.name);token.title=actor.name;
     Object.assign(token.style,{left:record.x+'%',top:record.y+'%'});
     const image=document.createElement('img');image.draggable=false;image.alt=actor.name;image.src=foundry.utils.getRoute(actor.prototypeToken?.texture?.src || actor.img || 'icons/svg/mystery-man.svg');token.append(image);

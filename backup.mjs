@@ -77,6 +77,7 @@ export function validateBackup(data,map) {
   if(data.settings.characters!==undefined){if(!object(data.settings.characters)||Object.keys(data.settings.characters).length>200)fail('неверные персонажи');settings.characters={};for(const [actorId,p]of Object.entries(data.settings.characters)){if(!/^[a-zA-Z0-9]{16}$/.test(actorId)||!object(p)||p.actorId!==actorId)fail('неверный персонаж');settings.characters[actorId]={actorId,x:number(p.x,0,100),y:number(p.y,0,100)};}}
   for(const [key,value]of Object.entries(data.settings.points))settings.points[key]=point(value,key,map);
   if(data.settings.calibration){const c=data.settings.calibration,anchors=points([c.a,c.b]);if(Math.hypot(anchors[0][0]-anchors[1][0],anchors[0][1]-anchors[1][1])<.01)fail('слишком близкие отметки масштаба');settings.calibration={a:anchors[0],b:anchors[1],feet:number(c.feet,1,10000000)};}
+  if(data.settings.fog!==undefined){const fog=data.settings.fog;if(!object(fog)||typeof fog.cells!=='string'||fog.cells.length>10000||/[^A-Za-z0-9+/=]/.test(fog.cells))fail('неверный туман войны');settings.fog={enabled:fog.enabled===true,cells:fog.cells};}
   if(!Array.isArray(data.drawings)||data.drawings.length>2000)fail('слишком много объектов');
   const strokeIds=new Set();
   const drawings=data.drawings.map(s=>{
@@ -103,6 +104,8 @@ export async function restoreBackup(data,map,restoreAccess=false) {
       current.color=data.settings.color;current.size=data.settings.size;
       if(data.settings.calibration)current.calibration=copy(data.settings.calibration);
       else delete current.calibration;
+      // Explored areas are access too: other restores never open the map.
+      if(restoreAccess && data.settings.fog)current.fog=copy(data.settings.fog);
       if(restoreAccess)current.ownership=copy(data.settings.ownership);
       if(restoreAccess && data.settings.allowCharacters!==undefined)current.allowCharacters=data.settings.allowCharacters;
       if(data.sourceWorld===game.world.id && data.settings.characters){current.characters ??= {};Object.assign(current.characters,copy(data.settings.characters));}

@@ -1,23 +1,23 @@
 import {ID} from './id.mjs';
 import {groupedPlaces} from './list-groups.mjs';
 import {unrollAtlas} from './unroll.mjs';
-import {layerIds,currentLayer,layerMap,layerName,pendingMap} from './layers.mjs';
+import {layerIds,currentLayer,layerMap,layerName,bundledMaps} from './layers.mjs';
 import {watchUI,tr,confirmUI} from './i18n.mjs';
 import {configureWindow,configureMap,showFloatingDialog} from './window.mjs';
 import {editPoint} from './custom-points.mjs';
-import {BUNDLED_MAP,mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,pointSettings,locationAccess,cycleLocationAccess,movePoint,formDialog} from './access.mjs';
+import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,pointSettings,locationAccess,cycleLocationAccess,movePoint} from './access.mjs';
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
 import {isMapJournal,locationPage,notesPages} from './storage.mjs';
 import {textFor,composeText,composeNotes} from './records.mjs';
+import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
 import {canEditLocation,primaryGM} from './state.mjs';
-import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts} from './migration.mjs';
-const root=foundry.utils.getRoute('modules/'+ID);
+import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts,bundledPlaces} from './migration.mjs';
 const labels={
   ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',guide:'Ведущему',reference:'Справка модуля',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
   uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',guide:'Ведучому',reference:'Довідка модуля',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
@@ -34,10 +34,15 @@ Object.assign(labels.uk,{back:'Назад',related:'Пов’язані лока
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
 let atlas,loading,migrated=Promise.resolve(true);
+const TYPING='input, textarea, select, [contenteditable="true"], prose-mirror';
+const isOpenKey=event=>game.keybindings.get(ID,'openAtlas').some(binding=>{
+  const held=[['Control',event.ctrlKey || event.metaKey],['Shift',event.shiftKey],['Alt',event.altKey]];
+  return binding.key===event.code && held.every(([name,down])=>Boolean(down)===(binding.modifiers ?? []).some(key=>key===name || key.startsWith(name)));
+});
 async function openAtlas() {
   if(!await migrated){ui.notifications.error(tr('Данные карты не перенесены в журналы. Перезагрузите Foundry; прежние записи сохранены.'));return;}
   if(!canViewMap()){const fallback=layerIds.find(id=>canViewMap(layerMap(id)));if(!fallback)return;await game.settings.set(ID,'activeLayer',fallback);}
-  if(atlas?.isConnected){if(atlas.open){atlas.focus();return;}await new Promise(resolve=>atlas.addEventListener('close',resolve,{once:true}));}
+  if(atlas?.isConnected){if(atlas.open){atlas.querySelector('.nw-viewport').focus({preventScroll:true});return;}await new Promise(resolve=>atlas.addEventListener('close',resolve,{once:true}));}
   if(loading) return loading;
   loading=createAtlas().catch(error=>{
     console.error(ID,error);ui.notifications.error('Атлас: '+error.message);
@@ -48,25 +53,21 @@ async function createAtlas() {
   forgetTexts();
   let basePlaces=[],journals=[];
   if(game.user.isGM) {
-    const response=await fetch(root+'/data/places.json');
-    if(!response.ok) throw Error('places.json '+response.status);
-    basePlaces=await response.json();
+    basePlaces=[...(await bundledPlaces()).values()];
     journals=await game.packs.get(ID+'.city').getDocuments();
   }
   const books=new Map(journals.map(journal=>[journal.getFlag(ID,'language'),journal]));
-  const bundledMap=BUNDLED_MAP;
-  const layerId=currentLayer(),baseMap=mapPath(),pending=pendingMap(baseMap);
+  const layerId=currentLayer(),baseMap=mapPath(),bundledMap=bundledMaps[layerId];
   basePlaces=basePlaces.filter(place=>(place.layer ?? 'city')===layerId);
   if(game.user.isGM) {await migrateLegacy();if(baseMap===bundledMap)await syncTerritoryDefaults(basePlaces,baseMap);}
   const el=document.createElement('dialog');
   el.className='nw-atlas';el.dataset.layer=layerId;
-  el.innerHTML=`<header><h2></h2><span>1492 ЛД</span><div class="nw-tools"><details class="nw-drawing-tools"><summary title="Рисование" aria-label="Рисование"><i class="fas fa-pencil-alt"></i></summary><div><strong>Рисование</strong><button data-draw aria-pressed="false" title="Карандаш" aria-label="Карандаш"><i class="fas fa-pencil-alt"></i></button><input name="drawColor" type="color" value="#b12e21" aria-label="Цвет рисунка"><input name="drawWidth" type="number" min="1" max="12" value="3" aria-label="Толщина линии"><button data-undo title="Отменить штрих — Ctrl+Z" aria-label="Отменить штрих"><i class="fas fa-undo"></i></button><button data-clear title="Очистить рисунки" aria-label="Очистить рисунки"><i class="fas fa-trash"></i></button><section class="nw-stroke-list" data-stroke-list></section></div></details><button class="nw-territory-tools" data-territories title="Территории" aria-label="Территории"><i class="fas fa-draw-polygon"></i></button><details class="nw-ruler-tools"><summary title="Линейка" aria-label="Линейка"><i class="fas fa-ruler"></i></summary><div><button data-ruler aria-pressed="false">Измерять</button><select name="rulerMode" aria-label="Способ измерения"><option value="line">Прямая</option><option value="free">Свободный маршрут</option></select><button data-calibrate>Калибровка</button><button data-ruler-clear>Сбросить</button><output data-distance>0 ft · 0 м</output></div></details><button data-settings title="Настройки карты" aria-label="Настройки карты"><i class="fas fa-cog"></i></button><button data-lang="ru">RU</button><button data-lang="uk">UA</button><button data-maximize aria-pressed="false">⛶</button><button data-close>×</button></div></header>
+  el.innerHTML=`<header><h2></h2><span>1492 ЛД</span><div class="nw-tools"><details class="nw-drawing-tools"><summary title="Рисование" aria-label="Рисование"><i class="fas fa-pencil-alt"></i></summary><div><strong>Рисование</strong><button data-draw aria-pressed="false" title="Карандаш" aria-label="Карандаш"><i class="fas fa-pencil-alt"></i></button><input name="drawColor" type="color" value="#b12e21" aria-label="Цвет рисунка"><input name="drawWidth" type="number" min="1" max="12" value="3" aria-label="Толщина линии"><button data-undo title="Отменить штрих — Ctrl+Z" aria-label="Отменить штрих"><i class="fas fa-undo"></i></button><button data-clear title="Очистить рисунки" aria-label="Очистить рисунки"><i class="fas fa-trash"></i></button><section class="nw-stroke-list" data-stroke-list></section></div></details>${fogControls}<button class="nw-territory-tools" data-territories title="Территории" aria-label="Территории"><i class="fas fa-draw-polygon"></i></button><details class="nw-ruler-tools"><summary title="Линейка" aria-label="Линейка"><i class="fas fa-ruler"></i></summary><div><button data-ruler aria-pressed="false">Измерять</button><select name="rulerMode" aria-label="Способ измерения"><option value="line">Прямая</option><option value="free">Свободный маршрут</option></select><button data-calibrate>Калибровка</button><button data-ruler-clear>Сбросить</button><output data-distance>0 ft · 0 м</output></div></details><button data-settings title="Настройки карты" aria-label="Настройки карты"><i class="fas fa-cog"></i></button><button data-lang="ru">RU</button><button data-lang="uk">UA</button><button data-maximize aria-pressed="false">⛶</button><button data-close>×</button></div></header>
     <div class="nw-body"><section class="nw-viewport"><div class="nw-map-space"><div class="nw-stage"><img draggable="false"></div></div></section>
     <aside><input type="search"><select data-category></select><select data-period-filter></select><div class="nw-sidebar-tools"><button data-back></button><button data-add></button></div><article></article><nav></nav></aside></div>
     <footer><small></small><div><button data-zoom="-1" aria-label="−">−</button><output>100%</output><button data-zoom="1" aria-label="+">+</button></div></footer><span class="nw-resize"></span><div class="nw-tooltip" role="tooltip" hidden></div>`;
   const rail=document.createElement('div');rail.className='nw-layer-switch';rail.setAttribute('role','group');el.querySelector('.nw-body').prepend(rail);
   for(const id of layerIds){const button=document.createElement('button');button.type='button';button.dataset.layer=id;button.innerHTML='<span class="nw-lever-dot"><i class="fas fa-'+({evernight:'moon',city:'sun',underground:'dungeon'}[id])+'" aria-hidden="true"></i></span><span data-layer-name></span>';rail.append(button);button.onclick=async()=>{if(id===layerId)return;if(regions?.active() || document.querySelector('.nw-point-editor[open]')){ui.notifications.warn(tr('Завершите или закройте редактор перед сменой карты'));return;}if(!canViewMap(layerMap(id)))return;await new Promise(resolve=>{el.addEventListener('close',resolve,{once:true});el.close();});await game.settings.set(ID,'activeLayer',id);await openAtlas();};}
-  const empty=document.createElement('section');empty.className='nw-layer-empty';empty.hidden=!pending;el.querySelector('.nw-viewport').append(empty);
   const manager=document.createElement('dialog');manager.className='nw-point-editor nw-territory-manager';
   const sidebarButton=document.createElement('button');sidebarButton.dataset.sidebar='';sidebarButton.setAttribute('aria-label','Скрыть панель');sidebarButton.innerHTML='<i class="fas fa-sidebar"></i>';el.querySelector('aside').before(sidebarButton);
   const characterButton=document.createElement('button');characterButton.dataset.characters='';characterButton.title='Персонажи';characterButton.innerHTML='<i class="fas fa-users"></i>';el.querySelector('[data-settings]').before(characterButton);
@@ -115,7 +116,10 @@ async function createAtlas() {
   sidebar(sidebarCollapsed);sidebarButton.onclick=()=>sidebar(!sidebarCollapsed);
   const history=[];
   const actions=actionHistory();
-  const places=()=>accessiblePlaces(basePlaces,baseMap);
+  const places=()=>{
+    const all=accessiblePlaces(basePlaces,baseMap),fog=playerFog(baseMap);
+    return fog?all.filter(place=>canMove(place) || placeRevealed(fog,place)):all;
+  };
   const commitLabelMove=(place,x,y)=>actions.perform('label',async()=>{
     if(!game.user.isGM)throw Error('Подписи перемещает только ведущий');
     const live=places().find(item=>item.id===place.id);
@@ -159,7 +163,7 @@ async function createAtlas() {
     target.onpointerleave=()=>{tooltip.hidden=true;};
     target.onfocus=show;target.onblur=()=>{tooltip.hidden=true;};
   }
-  let stopDrawing=()=>{};
+  let stopDrawing=()=>{},stopFog=()=>{};
   let regions,measure,lastPinClick;
   el.addEventListener('pointerdown',event=>{if(!event.target.closest('.nw-pin'))lastPinClick=null;if(!event.target.closest('.nw-region-picker'))el.querySelector('.nw-region-picker')?.remove();},{capture:true});
   viewport.addEventListener('wheel',()=>el.querySelector('.nw-region-picker')?.remove(),{capture:true});
@@ -195,7 +199,7 @@ async function createAtlas() {
     close.textContent=labels[language].close;close.onclick=()=>reader.close();reader.append(heading,body,close);
     const fill=()=>{
       const current=canViewMap(baseMap) && places().find(p=>p.id===place.id);if(!current){reader.close();return;}
-      heading.textContent=nameFor(current,language);showText(body,textFor(current,language),locationPage(baseMap,place.id),language);
+      heading.textContent=nameFor(current,language);showText(body,current.record?textFor(current,language):composeText(current[language],language),locationPage(baseMap,place.id),language);
     };
     // Access and text follow the journal while the reader stays open.
     const watched=['updateJournalEntry','deleteJournalEntry','updateJournalEntryPage','deleteJournalEntryPage'].map(hook=>[hook,Hooks.on(hook,document=>{if(isMapJournal(document.parent ?? document))fill();})]);
@@ -253,13 +257,10 @@ async function createAtlas() {
     tooltip.hidden=true;
     find('[data-settings]').hidden=!game.user.isGM;
     find('[data-add]').hidden=!game.user.isGM;
-    find('.nw-drawing-tools').hidden=!game.user.isGM;
+    find('.nw-drawing-tools').hidden=!game.user.isGM;find('.nw-fog-tools').hidden=!game.user.isGM;
     find('.nw-territory-tools').hidden=!game.user.isGM;
     const title=layerName(layerId,language);find('h2').textContent=title;img.alt=title;
     for(const button of rail.querySelectorAll('button')){const id=button.dataset.layer;button.disabled=!canViewMap(layerMap(id));button.setAttribute('aria-pressed',String(id===layerId));button.querySelector('[data-layer-name]').textContent=layerName(id,language);button.setAttribute('aria-label',layerName(id,language));button.title=layerName(id,language)+' · '+(id==='evernight'?(language==='uk'?'Інший план: Тіньопад':'Другой план: Шадоуфелл'):id==='underground'?(language==='uk'?'Нижній рівень':'Нижний уровень'):title);}
-    empty.textContent=language==='uk'?'Підземна карта ще не обрана. Тут буде єдина карта каналізацій, тунелів і печер.':'Подземная карта ещё не выбрана. Здесь будет единая карта канализаций, тоннелей и пещер.';
-    if(pending && game.user.isGM){const selectImage=document.createElement('button');selectImage.type='button';selectImage.dataset.layerImage='';selectImage.textContent=language==='uk'?'Обрати готову карту':'Выбрать готовую карту';selectImage.onclick=()=>{const ui=formDialog('Карта канализаций, тоннелей и пещер','<label>Путь к изображению<input name="layerImagePath" required></label><button type="button" data-browse-layer>Выбрать файл</button><small>Новая подложка получает собственные локации и масштаб. После выбора откалибруйте линейку.</small>',async form=>{const path=form.elements.layerImagePath.value.trim();if(!/^(modules|worlds|assets|icons)\//.test(path)||path.includes('..')||/[<>\\\x00-\x1f]/.test(path)||! /\.(jpe?g|png|gif|webp)$/i.test(path))throw Error('Неверный путь к изображению');await game.settings.set(ID,'undergroundMap',path);el.close();setTimeout(()=>openAtlas(),0);});ui.form.querySelector('[data-browse-layer]').onclick=()=>{const Picker=foundry.applications.apps.FilePicker.implementation;new Picker({type:'image',callback:path=>{ui.form.elements.layerImagePath.value=path;}}).render({force:true});};ui.show();};empty.append(selectImage);}
-    for(const selector of ['[data-add]','.nw-drawing-tools','.nw-territory-tools','[data-characters]','.nw-ruler-tools'])find(selector).hidden=pending || (!game.user.isGM && ['[data-add]','.nw-drawing-tools','.nw-territory-tools'].includes(selector));
     find('footer small').textContent=placing ? t.place : title+' · 1492 ЛД';
     input.placeholder=t.search;input.setAttribute('aria-label',t.search);
     for(const [selector,label] of [['[data-close]',t.close],['[data-maximize]',t.maximize],['.nw-resize',t.resize]]) find(selector).setAttribute('aria-label',label);
@@ -285,10 +286,12 @@ async function createAtlas() {
     const selected=visible.find(place=>place.id===selectedId);
     find('[data-outline-selected]').disabled=!selected;
     find('[data-outline-selected]').textContent=selected?'Контур — '+nameFor(selected,language):'Выберите локацию на карте';
-    renderTerritories(stage,find('[data-show-regions]').checked?visible:[],place=>choose(place),showTooltip,place=>nameFor(place,language),commitLabelMove);
-    renderDrawings(stage,baseMap);
-    renderCharacters(stage,baseMap,actions);
-    stopDrawing.refresh?.();
+    const fog=playerFog(baseMap),explored=fog?(x,y)=>isRevealed(fog,x,y):()=>true;
+    renderTerritories(stage,find('[data-show-regions]').checked?visible:[],place=>choose(place),showTooltip,place=>nameFor(place,language),commitLabelMove,explored);
+    renderDrawings(stage,baseMap,explored);
+    renderFog(stage,baseMap);
+    renderCharacters(stage,baseMap,actions,explored);
+    stopDrawing.refresh?.();stopFog.refresh?.();
     renderTerritoryList();
     const defaults=mapSettingsOf(baseMap);
     for(const place of visible) {
@@ -411,7 +414,7 @@ async function createAtlas() {
     }
     }
     if(!inFrame.length)nav.textContent=language==='uk'?'У цій області локацій немає':'В этой области локаций нет';
-    count.textContent=global?(language==='uk'?'Пошук у всьому місті: ':'Поиск по всему городу: ')+inFrame.length:(language==='uk'?'У кадрі: ':'В кадре: ')+inFrame.length+' / '+listed.length;
+    count.textContent=global?(language==='uk'?'Пошук на всій мапі: ':'Поиск по всей карте: ')+inFrame.length:(language==='uk'?'У кадрі: ':'В кадре: ')+inFrame.length+' / '+listed.length;
   }
   viewport.addEventListener('nw-view-change',()=>{refreshList();measure?.refresh();});
   viewport.addEventListener('nw-redraw',render);
@@ -426,8 +429,8 @@ async function createAtlas() {
     render();map.restore(previous.view);find('aside').scrollTop=previous.scroll;
   };
   find('[data-settings]').onclick=()=>mapSettings(baseMap,()=>places().filter(place=>(place.keepMarker || !(place.area || place.territoryOnly || place.shape?.points?.length>=3)) && (place.isCustom || baseMap===bundledMap) && Number.isFinite(place.x) && Number.isFinite(place.y))).catch(error=>ui.notifications.error(tr(error.message)));
-  characterButton.onclick=()=>characterTools(baseMap,actorId=>{stopDrawing();measure.stop();regions.stop();placing=false;placingCharacter=null;placingCharacter=actorId;viewport.classList.add('nw-placing');find('footer small').textContent=language==='uk'?'Клацніть на мапі, щоб поставити персонажа':'Щёлкните по карте, чтобы поставить персонажа';},record=>{map.centerOn(record.x,record.y);const token=stage.querySelector('[data-character="'+record.actorId+'"]');token?.focus({preventScroll:true});token?.animate([{outline:'4px solid #248fc7'},{outline:'0px solid transparent'}],{duration:1500});});
-  find('[data-add]').onclick=()=>{stopDrawing();measure.stop();regions.stop();placing=!placing;render();};
+  characterButton.onclick=()=>characterTools(baseMap,actorId=>{stopDrawing();stopFog();measure.stop();regions.stop();placing=false;placingCharacter=null;placingCharacter=actorId;viewport.classList.add('nw-placing');find('footer small').textContent=language==='uk'?'Клацніть на мапі, щоб поставити персонажа':'Щёлкните по карте, чтобы поставить персонажа';},record=>{map.centerOn(record.x,record.y);const token=stage.querySelector('[data-character="'+record.actorId+'"]');token?.focus({preventScroll:true});token?.animate([{outline:'4px solid #248fc7'},{outline:'0px solid transparent'}],{duration:1500});});
+  find('[data-add]').onclick=()=>{stopDrawing();stopFog();measure.stop();regions.stop();placing=!placing;render();};
   find('[data-territories]').onclick=()=>{
     if(!game.user.isGM)return;
     // Keep the toolbar reachable: open under the header, unless already moved.
@@ -447,15 +450,22 @@ async function createAtlas() {
   };
   el.querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>map.zoomBy(Number(button.dataset.zoom)*.5));
   find('[data-close]').onclick=()=>el.close();
+  // The key that opens the map also closes it. Keys pressed in the window do not
+  // reach Foundry, so the assigned key is compared here.
+  el.addEventListener('nw-toggle',()=>{
+    if([...document.querySelectorAll('.nw-point-editor[open]')].some(dialog=>dialog!==manager) || regions?.active()){ui.notifications.warn(tr('Сначала завершите или закройте открытый редактор'));return;}
+    el.close();
+  });
   el.onkeydown=event=>{
     event.stopPropagation();
+    if(isOpenKey(event) && !event.target.closest(TYPING)){event.preventDefault();if(!event.repeat)el.dispatchEvent(new CustomEvent('nw-toggle'));return;}
     if((event.ctrlKey || event.metaKey) && (event.code==='KeyZ' || event.key.toLowerCase()==='z') && !event.target.closest('input,textarea,select,[contenteditable=true]')) {
       event.preventDefault();
       if(regions.active()) regions.undo();else actions.undo().catch(error=>ui.notifications.error(tr(error.message)));
     }
     if(event.key==='Escape') {
       event.preventDefault();
-      if(regions.active())regions.stop();else if(measure.active())measure.stop();else if(stopDrawing.active?.())stopDrawing();else if(placing || placingCharacter) {placing=false;placingCharacter=null;render();} else el.close();
+      if(regions.active())regions.stop();else if(measure.active())measure.stop();else if(stopDrawing.active?.())stopDrawing();else if(stopFog.active?.())stopFog();else if(placing || placingCharacter) {placing=false;placingCharacter=null;render();} else el.close();
     }
   };
   // Rebuilding every pin is expensive: react only to documents shown on the map
@@ -479,27 +489,30 @@ async function createAtlas() {
     game.settings.set(ID,'window',rect).catch(error=>ui.notifications.error(tr(error.message)));
   });
   map=configureMap(viewport,stage,img,find('footer output'),layerId==='city'?game.settings.get(ID,'view'):game.settings.get(ID,'layerViews')[layerId]);
-  regions=regionEditor(el,stage,viewport,baseMap,()=>map,()=>{stopDrawing();measure.stop();placing=false;placingCharacter=null;},manager);
+  regions=regionEditor(el,stage,viewport,baseMap,()=>map,()=>{stopDrawing();stopFog();measure.stop();placing=false;placingCharacter=null;},manager);
   manager.addEventListener('close',()=>regions.stop());
   manager.addEventListener('keydown',event=>{
     if((event.ctrlKey || event.metaKey) && event.code==='KeyZ' && !event.target.closest('input,textarea,select') && regions.active()) {event.preventDefault();regions.undo();}
   });
   viewport.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();if(!event.target.closest('[data-zone],.nw-pin,.nw-region-label,.nw-character,.nw-vertex,.nw-midpoint') && !regions.active()){clearTimeout(listClickTimer);selectedId=undefined;lastPinClick=null;render();}});
-  measure=ruler(el,stage,viewport,img,baseMap,()=>map,()=>{stopDrawing();regions.stop();placing=false;placingCharacter=null;render();});
+  measure=ruler(el,stage,viewport,img,baseMap,()=>map,()=>{stopDrawing();stopFog();regions.stop();placing=false;placingCharacter=null;render();});
   if(game.user.isGM) {
     stopDrawing=drawingTools(stage,viewport,baseMap,()=>map,find('.nw-drawing-tools'),actions);
     stopDrawing.refresh();
-    find('[data-draw]').addEventListener('click',()=>{measure.stop();regions.stop();placing=false;placingCharacter=null;render();});
+    stopFog=fogTools(stage,viewport,baseMap,()=>map,find('.nw-fog-tools'),actions,()=>{stopDrawing();measure.stop();regions.stop();placing=false;placingCharacter=null;render();});
+    stopFog.refresh();
+    find('[data-draw]').addEventListener('click',()=>{stopFog();measure.stop();regions.stop();placing=false;placingCharacter=null;render();});
   }
   el.onclose=()=>{
     clearTimeout(listClickTimer);clearTimeout(redraw);
     (layerId==='city'?game.settings.set(ID,'view',map.snapshot()):game.settings.set(ID,'layerViews',{...game.settings.get(ID,'layerViews'),[layerId]:map.snapshot()})).catch(error=>ui.notifications.error(tr(error.message)));
     game.settings.set(ID,'periodFilter',periodFilter.value).catch(error=>ui.notifications.error(tr(error.message)));
-    stopDrawing();regions.stop();measure.destroy();manager.close();manager.remove();map.destroy();cleanupWindow();
+    stopDrawing();stopFog();regions.stop();measure.destroy();manager.close();manager.remove();map.destroy();cleanupWindow();
     hooks.forEach(([hook,handle])=>Hooks.off(hook,handle));
     el.remove();atlas=null;
   };
-  input.focus();
+  // Typing goes to the search only after a click on it.
+  viewport.focus({preventScroll:true});
   unrollAtlas(el);
 }
 Hooks.once('init',()=>{
@@ -510,13 +523,14 @@ Hooks.once('init',()=>{
     game.settings.register(ID,key,{scope:'client',config:false,type,default:value});
   }
   game.keybindings.register(ID,'openAtlas',{
-    name:tr('GEM — Maps: открыть карту'),
-    hint:tr('Открыть карту. Клавишу можно изменить здесь.'),
+    name:tr('GEM — Maps: открыть или закрыть карту'),
+    hint:tr('Открыть карту, повторно — закрыть. Клавишу можно изменить здесь.'),
     editable:[{key:'KeyM'}],
     restricted:false,
     repeat:false,
     onDown:context=>{
-      if(context.event?.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return false;
+      if(context.event?.target?.closest?.(TYPING)) return false;
+      if(atlas?.isConnected && atlas.open){atlas.dispatchEvent(new CustomEvent('nw-toggle'));return true;}
       if(!layerIds.some(id=>canViewMap(layerMap(id)))) return false;
       openAtlas();
       return true;

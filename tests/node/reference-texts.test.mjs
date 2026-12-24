@@ -36,7 +36,7 @@ test('a record holding only earlier reference texts follows the current one',()=
 });
 test('the history lists the texts of the current data',async()=>{
   const history=await read('text-history.json'),before=JSON.stringify(history.places);
-  addPlaces(history,await read('places.json'));
+  addPlaces(history,await read('places.json'));addPlaces(history,await read('underground.json'));
   assert.equal(JSON.stringify(Object.fromEntries(Object.entries(history.places).sort(([a],[b])=>a<b?-1:1))),before,'Run node tools/text-history.mjs');
 });
 test('compendium pages keep GM notes in a secret block',()=>{
@@ -45,7 +45,7 @@ test('compendium pages keep GM notes in a secret block',()=>{
   assert.throws(()=>journalOperations([place({uk:{...place().uk,gm:{facts:[]}}})]),/Unequal GM notes/);
 });
 test('every location is written in both languages alike',async()=>{
-  for(const item of await read('places.json')) {
+  for(const item of [...await read('places.json'),...await read('underground.json')]) {
     for(const language of ['ru','uk']) {
       assert.ok(item[language].lore.trim() && item[language].description?.trim(),item.id+' '+language);
       for(const text of [item[language].lore,item[language].description])assert.ok(!/\s{2}|\s$|^\s/.test(text.replaceAll('\n\n','¶')),'Stray spacing: '+item.id+' '+language);

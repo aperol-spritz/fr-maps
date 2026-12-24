@@ -1,7 +1,7 @@
 # Bundled city journals
 
 The existing root manifest already declares `city`, label
-**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-places-20261224`.
+**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-under-20261224`.
 Its collection ID is `gem-maps.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.
