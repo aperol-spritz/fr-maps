@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {composeText,composeNotes,plainText,textHash,knownTexts,convertRecord,paragraph,noteParts} from '../../records.mjs';
+import {composeText,composeNotes,composeSources,plainText,textHash,knownTexts,convertRecord,paragraph,noteParts} from '../../records.mjs';
 import {addPlaces,addPages,emptyHistory} from '../../tools/text-history.mjs';
 import {journalOperations} from '../../tools/build-pack.mjs';
 const read=async name=>JSON.parse(await fs.readFile(new URL('../../data/'+name,import.meta.url),'utf8'));
@@ -54,4 +54,9 @@ test('every location is written in both languages alike',async()=>{
     assert.equal(item.ru.description.split('\n\n').length,item.uk.description.split('\n\n').length,item.id+' paragraphs');
     for(const part of noteParts)assert.equal(item.ru.gm?.[part]?.length ?? 0,item.uk.gm?.[part]?.length ?? 0,item.id+' '+part);
   }
+});
+
+test('sources are web links only',()=>{
+  assert.equal(composeSources([{url:'https://example.org/a?b=1&c',label:'A <b>'},{url:'javascript:alert(1)',label:'x'}],'ru'),'<p><strong>Источники</strong></p><ul><li><a href="https://example.org/a?b=1&amp;c" target="_blank" rel="noopener noreferrer">A &lt;b&gt;</a></li></ul>');
+  assert.equal(composeSources(undefined,'uk'),'');
 });

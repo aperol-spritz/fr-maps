@@ -33,10 +33,19 @@ chain(12,[73,60],[73,57.2],[74.6,55.8]);chain(11,[82.4,66.6],[80.4,69.6],[78,70]
 const rooms=[];const circ=(x,y,rad)=>rooms.push({c:[X(x),Y(y)],rad}),rect=(x,y,w,h,a=0)=>rooms.push({x:X(x),y:Y(y),w,h,a}),cave=(x,y,rad)=>{const p=[];const n=18,o=r(0,6);for(let i=0;i<n;i++){const a=i/n*6.2832,k=rad*(.86+.16*Math.sin(a*3+o)+r(-.06,.06));p.push([X(x)+Math.cos(a)*k,Y(y)+Math.sin(a)*k]);}rooms.push({p});};
 circ(kx,ky,46);arms.forEach(([dx,dy],i)=>i!==6&&circ(kx+dx,ky+dy,i%3?17:21));
 [[36.4,34.3,34],[38.2,33.2,40],[40.1,34.2,33],[37.4,36.4,31],[39.3,36.6,34],[41.3,36.3,27],[35.2,36.6,22],[38.7,31.7,17]].forEach(a=>cave(...a));
-circ(31,48.8,112);rect(32.8,29,62,46,.1);rect(42.7,34.9,54,34,0);rect(48.2,51.4,104,58,-.15);rect(45.6,51.1,40,34,-.15);rect(86.9,40,58,58,.2);
+circ(31,48.8,112);rect(32.8,29,62,46,.1);rect(42.7,34.9,54,34,0);rect(48.2,51.4,104,58,-.15);rect(45.6,51.1,40,34,-.15);circ(86.9,40,54);
 cave(36.2,70,30);cave(35.2,68.6,20);
-rect(48.7,74,120,60);rect(48.7,78.3,150,86);rect(51,78.3,46,40);rect(46.9,80.6,40,40);for(let i=0;i<4;i++)rect(47.1+i*1.1,70.9,24,30);t(9,0,[46.9,72.2],[50.6,72.2]);t(9,0,[48.7,74],[48.7,72.2]);for(let i=0;i<4;i++)t(8,0,[47.1+i*1.1,70.9],[47.1+i*1.1,72.2]);rect(48.7,81.8,70,38);t(12,0,[48.7,74],[48.7,81.8]);t(12,0,[46.9,80.6],[48.7,81.8]);t(12,0,[46.6,74],[48.7,74]);t(12,0,[48.7,78.3],[51,78.3]);
-cave(43.4,82.8,26);cave(41.6,83.6,30);cave(44.8,85.4,24);t(11,0,[43.4,82.8],[41.6,83.6]);t(11,0,[43.4,82.8],[44.8,85.4]);
+rect(48.7,74,120,60);rect(48.7,78.3,150,86);rect(51.4,78.2,48,42);rect(46.7,79.6,40,40);for(let i=0;i<4;i++)rect(47.1+i*1.1,70.9,24,30);t(9,0,[46.9,72.2],[50.6,72.2]);t(9,0,[48.7,74],[48.7,72.2]);for(let i=0;i<4;i++)t(8,0,[47.1+i*1.1,70.9],[47.1+i*1.1,72.2]);rect(49.6,82.4,62,40);t(12,0,[48.7,74],[48.7,80.4],[49.6,82.4]);t(12,0,[46.7,79.6],[45,80.4],[44,81]);t(12,0,[46.6,74],[48.7,74]);t(12,0,[48.7,78.3],[51,78.3]);
+rect(43.4,82.4,46,34);rect(41.2,83.6,46,46);rect(44.8,86,42,36);t(11,0,[43.4,82.4],[41.2,83.6]);t(11,0,[43.4,82.4],[44.8,86]);
+// places known from the lore: temple vaults, tombs, cellars and the prison
+rect(23.4,58.8,112,50);rect(20.4,58.6,46,40);t(11,0,[23.4,58.8],[20.4,58.6]);t(12,0,[24.4,59],[24.4,61.6]);
+circ(30,64.9,34);rect(30,67,40,30);t(10,0,[30,64.9],[30,67]);t(11,0,[30,64.9],[30,61.6]);
+rect(64.8,22.2,78,50);t(11,0,[64.8,22.2],[60.8,22.4]);
+rect(35.8,46.2,84,40);t(11,0,[35.8,46.4],[33.6,47.4]);
+circ(28,53.4,24);t(10,0,[28,53.4],[29.4,51.6]);cave(34.6,52.8,34);t(10,0,[34.6,52.8],[33,51]);
+rect(43.4,18.6,66,42);t(11,0,[43.4,18.6],[43,15]);
+rect(18,58.4,58,36);t(11,0,[18,58.4],[18.4,61.6]);
+rect(72.2,25.4,58,38);t(11,0,[72.2,25.4],[74.8,26.4]);rect(54.6,71.8,44,30,.2);t(10,0,[54.6,71.8],[55.8,74]);
 for(const [x,y,q] of [[28.3,30,16],[48,16,22],[62,16.5,20],[77,22.5,20],[61,33,26],[73,35.5,22],[48,37,24],[28,62,24],[41,57.5,24],[38.5,65,18],[41,74,18],[35,81,20],[60,58,20],[70,57,22],[76,79,20],[50.5,61,24]])circ(x,y,q);
 cave(56,67,26);cave(83,57.5,30);cave(70,83.5,28);cave(65,58.5,26);
 {const samples=[];for(const q of T)for(let i=0;i<q.pts.length-1;i++){const [a,c]=[q.pts[i],q.pts[i+1]];for(let k=0;k<=12;k++)samples.push([X(a[0]+(c[0]-a[0])*k/12),Y(a[1]+(c[1]-a[1])*k/12)]);}
@@ -101,10 +110,16 @@ out.lineWidth=9;smooth(out,[[38.7,31.7],[38.9,30.4]]);out.stroke();out.setLineDa
 {const a=X(38.8),b=Y(31.1);out.lineWidth=5;out.strokeStyle='#6b2a1c';out.beginPath();out.moveTo(a-17,b-5);out.lineTo(a+17,b-5);out.moveTo(a-17,b+4);out.lineTo(a+17,b+4);out.stroke();}
 for(const [x,y,q] of [[36.4,34.3,24],[38.2,33.2,30],[40.1,34.2,24],[37.4,36.4,22],[39.3,36.6,24]])for(let i=0;i<13;i++){const a=r(0,6.28),d=q*Math.sqrt(R()),c=['#8c5a34','#b48a4a','#6f6a5a','#a4553c'][R()*4|0];out.save();out.translate(X(x)+Math.cos(a)*d,Y(y)+Math.sin(a)*d);out.rotate(a);const w=r(4,9);out.fillStyle=c;out.fillRect(-w/2,-w/2,w,r(4,8));out.lineWidth=1;out.strokeStyle=ink;out.strokeRect(-w/2,-w/2,w,5);out.restore();}
 const gear=(x,y,q,n)=>{out.save();out.translate(X(x),Y(y));out.beginPath();for(let i=0;i<n*4;i++){const a=i/(n*4)*6.2832,k=i%4<2?q:q*.78;out.lineTo(Math.cos(a)*k,Math.sin(a)*k);}out.closePath();out.fillStyle='#b9914a';out.fill();out.lineWidth=2;out.strokeStyle=ink;out.stroke();out.beginPath();out.arc(0,0,q*.35,0,7);out.fillStyle=floor;out.fill();out.stroke();out.restore();};
+// benches of tombs, cells, casks and the garden
+out.fillStyle='#a99a7c';out.strokeStyle=ink;out.lineWidth=2;for(const [x,y] of [[22.2,58.2],[23.4,58.2],[24.6,58.2],[22.2,59.4],[23.4,59.4],[20.4,58.6],[30,64.4],[29.4,65.4],[30.6,65.4],[63.8,21.7],[64.8,21.7],[65.8,21.7],[63.8,22.8],[65.8,22.8],[46.7,79.6],[51.4,78.2],[49.6,82.4],[41.2,83.6],[44.8,86],[28,53.4]]){out.fillRect(X(x)-10,Y(y)-5,20,10);out.strokeRect(X(x)-10,Y(y)-5,20,10);}
+for(let i=-3;i<4;i++){out.beginPath();out.moveTo(X(35.8)+i*13,Y(46.2)-20);out.lineTo(X(35.8)+i*13,Y(46.2)-3);out.stroke();}
+for(const [x,y] of [[17.5,58.1],[18.1,58.1],[18.6,58.7],[71.7,25],[72.2,25],[72.7,25],[71.7,25.8],[72.2,25.8]]){out.beginPath();out.arc(X(x),Y(y),6.5,0,7);out.fillStyle='#8c5a34';out.fill();out.stroke();}
+for(let i=0;i<34;i++){const a=r(0,6.28),q=46*Math.sqrt(R()),m=X(86.9)+Math.cos(a)*q,n=Y(40)+Math.sin(a)*q,v=r(3,8);out.fillStyle=['#5d8a4a','#7da35a','#b5654a','#d9b65a'][R()*4|0];out.beginPath();out.arc(m,n,v,0,7);out.fill();out.lineWidth=1.2;out.stroke();}
+out.beginPath();out.arc(X(34.6),Y(52.8),15,0,7);out.lineWidth=4;out.strokeStyle='#7a5a3a';out.stroke();
 gear(47.7,78,24,10);gear(49.2,78.9,17,8);gear(49.9,77.4,13,7);gear(48.7,74,18,9);
-out.fillStyle='#a99a7c';out.strokeStyle=ink;for(const [x,y] of [[47.3,73.5],[47.3,74.6],[50.1,73.5],[50.1,74.6],[48.2,81.8],[49.3,81.8],[51,78.3],[46.9,80.6]]){out.lineWidth=2;out.fillRect(X(x)-11,Y(y)-6,22,12);out.strokeRect(X(x)-11,Y(y)-6,22,12);}
+out.fillStyle='#a99a7c';out.strokeStyle=ink;for(const [x,y] of [[47.3,73.5],[47.3,74.6],[50.1,73.5],[50.1,74.6],[50.4,82.4]]){out.lineWidth=2;out.fillRect(X(x)-11,Y(y)-6,22,12);out.strokeRect(X(x)-11,Y(y)-6,22,12);}
 for(let i=-3;i<4;i++){out.fillStyle=['#7a4a2c','#8d6a3a','#5c4632'][Math.abs(i)%3];out.fillRect(X(48.2)+i*13-3,Y(51.4)-18-i*2,6,34);}
-for(const [x,y,q] of [[43.4,82.8,18],[41.6,83.6,22],[44.8,85.4,16]])for(let i=0;i<12;i++){const a=r(0,6.28),d=q*Math.sqrt(R()),m=X(x)+Math.cos(a)*d,n=Y(y)+Math.sin(a)*d,l=r(3,6);out.strokeStyle='#8a7a60';out.lineWidth=2.4;out.beginPath();out.moveTo(m-l,n-l/2);out.lineTo(m+l,n+l/2);out.stroke();}
+for(const [x,y,q] of [[43.4,82.4,14],[55.8,74,20]])for(let i=0;i<12;i++){const a=r(0,6.28),d=q*Math.sqrt(R()),m=X(x)+Math.cos(a)*d,n=Y(y)+Math.sin(a)*d,l=r(3,6);out.strokeStyle='#8a7a60';out.lineWidth=2.4;out.beginPath();out.moveTo(m-l,n-l/2);out.lineTo(m+l,n+l/2);out.stroke();}
 // grates at the outfalls
 for(const [x,y,a] of [[15.8,42.6,.5],[41.6,46,1.57],[58,47,1.57],[72,47.6,1.57],[16.6,61.3,0],[39.7,52,1.4],[71,51.8,1.57]]){out.save();out.translate(X(x),Y(y));out.rotate(a);out.strokeStyle='#26201c';out.lineWidth=3.5;for(let i=-2;i<3;i++){out.beginPath();out.moveTo(-3,i*6);out.lineTo(9,i*6);out.stroke();}out.beginPath();out.moveTo(3,-16);out.lineTo(3,16);out.stroke();out.restore();}
 // ways up

@@ -5,11 +5,11 @@ export async function undergroundFlow({gm,player,shot,report}) {
   const layer=async(page,id)=>{await page.locator(`.nw-atlas [data-layer=${id}]`).first().click();await page.locator(`.nw-atlas[data-layer=${id}]`).waitFor();};
   await layer(gm,'underground');const atlas=gm.locator('.nw-atlas'),card=atlas.locator('article');
   await gm.waitForFunction(()=>document.querySelector('.nw-stage>img')?.naturalWidth===3200);
-  assert.equal(await atlas.locator('.nw-pin').count(),9);assert.equal(await atlas.locator('.nw-region-label').count(),15);
+  assert.equal(await atlas.locator('.nw-pin').count(),24);assert.equal(await atlas.locator('.nw-region-label').count(),11);
   assert.equal(await gm.evaluate(MAP=>game.journal.some(j=>j.flags['gem-maps']?.map?.image===MAP),MAP),false,'Looking does not create a journal');
   await gm.waitForTimeout(500);await shot(gm,'gm-underground');
   await atlas.locator('.nw-region-label[data-region-label=under-kraken]').click();await card.locator('.nw-summary',{hasText:'восьминога'}).or(card.locator('.nw-summary',{hasText:'осьминога'})).first().waitFor();
-  assert.ok(await card.locator('.nw-gm-reference').count());
+  assert.equal(await card.locator('.nw-gm-reference a[href^="https://forgottenrealms.fandom.com/"]').first().getAttribute('target'),'_blank','The GM sees where a place comes from');
   // A place that was never saved still opens with its text.
   await card.locator('[data-open-journal]').click();const reader=gm.locator('.nw-public-reader');assert.match(await reader.locator('.nw-rich-text').innerText(),/осьминог|восьминог/i);await reader.locator('[data-dialog-close]').click();
   await gm.evaluate(async MAP=>{const {updateMap,recordFor}=await import('/modules/gem-maps/state.mjs'),{encodeCells,emptyCells,brush}=await import('/modules/gem-maps/fog.mjs'),places=await (await fetch('/modules/gem-maps/data/underground.json')).json();

@@ -31,6 +31,11 @@ export function composeNotes(local,language) {
   return noteParts.filter(part=>Array.isArray(notes[part]) && notes[part].length).map(part=>
     '<p><strong>'+noteTitles[language][part]+'</strong></p><ul>'+notes[part].map(item=>'<li>'+escapeHTML(item)+'</li>').join('')+'</ul>').join('');
 }
+// Where the GM can read more about a bundled place.
+export function composeSources(sources,language) {
+  const links=(sources ?? []).filter(source=>/^https:\/\//.test(source?.url ?? '')).map(source=>'<li><a href="'+escapeHTML(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(source.label)+'</a></li>');
+  return links.length?'<p><strong>'+(language==='uk'?'Джерела':'Источники')+'</strong></p><ul>'+links.join('')+'</ul>':'';
+}
 // Reference texts are compared without markup and spacing: an editor may
 // rewrite both without anyone changing a word.
 const entities={amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",nbsp:' '};

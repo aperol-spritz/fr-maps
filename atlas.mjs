@@ -9,7 +9,7 @@ import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,point
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
 import {isMapJournal,locationPage,notesPages} from './storage.mjs';
-import {textFor,composeText,composeNotes} from './records.mjs';
+import {textFor,composeText,composeNotes,composeSources} from './records.mjs';
 import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
@@ -355,7 +355,7 @@ async function createAtlas() {
     const other=language==='uk'?'ru':'uk',guide=game.user.isGM && !selected.isCustom?composeNotes(selected[language]?.gm?selected[language]:selected[other],language):'';
     if(guide) {
       const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes nw-gm-reference';
-      title.textContent=t.guide;showText(body,guide,undefined,selected.id+'/gm/'+language);section.append(title,body);card.insertBefore(section,button);
+      title.textContent=t.guide;showText(body,guide+composeSources(selected.sources,language),undefined,selected.id+'/gm/'+language);section.append(title,body);card.insertBefore(section,button);
     }
     if(saved?.notes) {
       const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes';

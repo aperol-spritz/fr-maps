@@ -41,7 +41,8 @@ do not copy passages from the books.
 
 The undercity (0.25.0) is the layer `underground`: `data/underground.json` holds
 its places, `assets/under-neverwinter.webp` its picture, drawn by
-`tools/undercity/`. Never paint text on a map picture: areas are named by
+`tools/undercity/`. A card needs a basis in published lore, named in
+`sources`; invented caves stay on the picture without a name. Never paint text on a map picture: areas are named by
 `regionLabel`, spots by markers. Fog of war (`fog.mjs`) is a fixed bit grid in
 the map flag; whatever the players' window draws or lists must respect
 `playerFog`.
