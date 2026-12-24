@@ -28,6 +28,16 @@ page flag, so everything read from pages passes `clean()` and every text is
 sanitised by `rich-text.mjs`. The world setting `atlasState` is a read-only
 leftover of older versions; never delete it. Foundry sends closed pages to every
 client, so nothing here is a secret store.
+
+Location texts live in `data/places.json`, in Russian and Ukrainian alike. Public
+text (`lore`, `description`, `services`) describes the place in 1492 DR without
+hedging. `gm` holds what only the GM reads: `facts` (sourced, with the year),
+`assumed` (what was assumed for 1492) and `hooks` (invented). Never present an
+assumption or an invented hook as a source fact. `secretAliases` are search
+words for the GM only. After changing texts run `node tools/text-history.mjs`:
+worlds use `data/text-history.json` to replace pages that still hold an earlier
+module text and to keep texts rewritten by the GM. Rewrite in your own words;
+do not copy passages from the books.
 `tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and

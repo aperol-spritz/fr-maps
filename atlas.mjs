@@ -9,18 +9,18 @@ import {BUNDLED_MAP,mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSe
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,syncTerritoryDefaults,copy} from './state.mjs';
 import {isMapJournal,locationPage,notesPages} from './storage.mjs';
-import {textFor} from './records.mjs';
+import {textFor,composeText,composeNotes} from './records.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
 import {canEditLocation,primaryGM} from './state.mjs';
-import {migrateClient,migrateWorld,migrateStorage,migrateLegacy} from './migration.mjs';
+import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts} from './migration.mjs';
 const root=foundry.utils.getRoute('modules/'+ID);
 const labels={
-  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',reference:'Справка модуля',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
-  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',reference:'Довідка модуля',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
+  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',guide:'Ведущему',reference:'Справка модуля',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
+  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',guide:'Ведучому',reference:'Довідка модуля',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
 };
 const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake'};
 labels.ru.district='Районы';
@@ -281,7 +281,7 @@ async function createAtlas() {
     stage.querySelectorAll('.nw-pin').forEach(pin=>pin.remove());
     const query=normalize(input.value);
     const visible=places().filter(place=>matchesPeriod(place) && (selectedAccuracy==='all'||(selectedAccuracy==='custom'?place.isCustom:(place.position?.status ?? (place.isCustom?'custom':'unverified'))===selectedAccuracy)) && (category==='all'||place.category===category) &&
-      [place.en ?? '',place.ru.name,place.uk.name,place.ru.services ?? '',place.uk.services ?? '',place.ru.organizations ?? '',place.uk.organizations ?? '',place.search?.ru ?? '',place.search?.uk ?? '',...place.aliases].some(text=>normalize(text).includes(query)));
+      [place.en ?? '',place.ru.name,place.uk.name,place.ru.services ?? '',place.uk.services ?? '',place.ru.organizations ?? '',place.uk.organizations ?? '',place.search?.ru ?? '',place.search?.uk ?? '',...place.aliases,...(place.secretAliases ?? [])].some(text=>normalize(text).includes(query)));
     const selected=visible.find(place=>place.id===selectedId);
     find('[data-outline-selected]').disabled=!selected;
     find('[data-outline-selected]').textContent=selected?'Контур — '+nameFor(selected,language):'Выберите локацию на карте';
@@ -333,13 +333,10 @@ async function createAtlas() {
     const heading=document.createElement('h3');heading.textContent=nameFor(selected,language);
     const summary=document.createElement('div');summary.className='nw-summary';
     // A location kept in the map journal shows its page; an untouched bundled
-    // place shows the reference text of the module.
+    // place shows the current reference text of the module.
     const saved=selected.record,reference=game.user.isGM && !selected.isCustom?referencePage(selected.id):undefined;
     if(saved)showText(summary,textFor(selected,language),locationPage(baseMap,selected.id),language);
-    else {
-      const parsed=new DOMParser().parseFromString(reference?.text?.content ?? '','text/html'),text=document.createElement('p');
-      text.textContent=parsed.querySelector('p')?.textContent ?? selected[language].lore ?? '';summary.append(text);
-    }
+    else showText(summary,composeText(selected[language],language),undefined,selected.id+'/'+language);
     const button=document.createElement('button');button.textContent=t.full;
     button.onclick=()=>openLocationJournal(selected);
     button.hidden=true;heading.className='nw-location-heading';const titleButton=document.createElement('button');titleButton.dataset.openJournal='';titleButton.textContent=heading.textContent;titleButton.onclick=button.onclick;heading.replaceChildren(titleButton);card.append(heading,summary,button);
@@ -351,23 +348,11 @@ async function createAtlas() {
     }
     else if(canEditLocation(selected)){const settings=document.createElement('button');settings.dataset.pointSettings='';settings.innerHTML='<i class="fas fa-cog"></i>';settings.title='Настройки локации';settings.onclick=()=>editMarker(selected);heading.append(settings);}
 
-    if(!saved && selected[language].details) {
-      const details=document.createElement('p');
-      details.className='nw-period';
-      details.textContent=selected[language].details;
-      card.insertBefore(details,button);
-    }
-    if(!saved && selected[language].services) {
-      const services=document.createElement('p');
-      services.className='nw-services';
-      services.textContent=(language==='uk'?'Послуги — ':'Услуги — ')+selected[language].services;
-      card.insertBefore(services,card.querySelector('.nw-period') ?? button);
-    }
-    if(!saved && selected[language].organizations) {
-      const group=document.createElement('section');group.className='nw-organizations';
-      const title=document.createElement('h4');title.textContent=language==='uk'?'Організації та 1492 рік':'Организации и 1492 год';
-      const text=document.createElement('p');text.textContent=selected[language].organizations;
-      group.append(title,text);card.insertBefore(group,button);
+    // Notes that come with the module: only for the GM, never part of a page.
+    const other=language==='uk'?'ru':'uk',guide=game.user.isGM && !selected.isCustom?composeNotes(selected[language]?.gm?selected[language]:selected[other],language):'';
+    if(guide) {
+      const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes nw-gm-reference';
+      title.textContent=t.guide;showText(body,guide,undefined,selected.id+'/gm/'+language);section.append(title,body);card.insertBefore(section,button);
     }
     if(saved?.notes) {
       const section=document.createElement('section'),title=document.createElement('h4'),body=document.createElement('div');section.className='nw-gm-notes';
@@ -545,8 +530,11 @@ Hooks.once('init',()=>{
 });
 Hooks.once('ready',()=>{
   const primary=primaryGM()?.id===game.user.id;
-  migrated=migrateWorld(primary).then(()=>primary?migrateStorage():0).then(created=>{
+  migrated=migrateWorld(primary).then(()=>primary?migrateStorage():0).then(async created=>{
     if(created)ui.notifications.info(tr('GEM — Maps: карты перенесены в журналы. Прежние записи сохранены.'));
+    // Failing to refresh texts must not keep the map closed.
+    const refreshed=primary?await syncReferenceTexts().catch(error=>{console.error(ID,error);return 0;}):0;
+    if(refreshed)ui.notifications.info(tr('GEM — Maps: тексты локаций обновлены из новой версии модуля. Тексты, изменённые в мире, сохранены.'));
     return true;
   }).catch(error=>{console.error(ID,error);ui.notifications.error('GEM — Maps: '+error.message);return false;});
 });

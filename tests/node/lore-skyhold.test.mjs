@@ -22,7 +22,7 @@ test('Tower District is an eastern-part search alias with unchanged district and
   assert.equal(places.filter(p=>p.category==='district').length,5);
   assert.equal(places.some(p=>p.id==='tower-district'),false);
   for(const alias of ['Tower District','Башенный район','Вежовий район'])assert.ok(river.aliases.includes(alias));
-  assert.match(river.ru.lore,/Восточная часть/);assert.match(river.uk.lore,/Східна частина/);
+  assert.match(river.ru.lore,/Восточн\S+ часть/);assert.match(river.uk.lore,/Східн\S+ частин/);
   const reference=await read('data/region-default-source.json');
   for(const id of ['river-district','pirates-skyhold'])assert.deepEqual(places.find(p=>p.id===id).shape,reference.regions.find(r=>r.id===id).shape);
   const registry=await read('data/forgottenmaps-candidates.json');assert.equal(registry.features.find(f=>f.name==='Tower District').moduleId,'river-district');

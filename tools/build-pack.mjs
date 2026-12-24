@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {defaultMaps} from '../defaults.mjs';
+import {composeText,composeNotes,noteParts} from '../records.mjs';
 
 // Pure rows are shared by the portable builder and the legacy CLI.
 export function journalOperations(places) {
@@ -21,6 +22,11 @@ for(const place of places) {
     if(new URL(source.url).protocol!=='https:' || !source.label) throw Error('Invalid source: '+place.id);
   }
   for(const language of ['ru','uk']) if(!place[language]?.lore || !place[language]?.name || !place.en || !place.article) throw Error('Incomplete place: '+place.id);
+  // GM notes are written in both languages, item for item.
+  for(const part of noteParts) {
+    const [ru,uk]=['ru','uk'].map(language=>place[language].gm?.[part] ?? []);
+    if(ru.length!==uk.length || [...ru,...uk].some(item=>typeof item!=='string' || !item.trim())) throw Error('Unequal GM notes: '+place.id+' '+part);
+  }
 }
 const operations = [];
 for (const language of ['ru','uk']) {
@@ -35,7 +41,10 @@ for (const language of ['ru','uk']) {
       const other=places.find(place=>place.id===key);
       return '@UUID[Compendium.gem-maps.city.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
     }).join(' · ');
-    const prose=[local.lore,local.description].filter(Boolean).map(text=>'<p>'+escape(text)+'</p>').join('');
+    const prose=composeText({lore:local.lore,description:local.description,services:local.services},language),guide=composeNotes(local,language);
+    // The compendium is closed to players; a secret block also keeps the notes
+    // hidden if the page is imported into a world and shared.
+    const secret=guide ? '<section class="secret" id="secret-'+stableId('gm/'+language+'/'+place.id)+'"><h3>'+(language==='ru'?'Ведущему':'Ведучому')+'</h3>'+guide+'</section>' : '';
     const links=related ? '<p><strong>'+(language==='ru'?'Связанные локации:':'Пов’язані локації:')+'</strong> '+related+'</p>' : '';
     const sourceLabel=language==='ru'?'Источники:':'Джерела:';
     const sources=[{url:source,label:'Forgotten Realms Wiki'},...(place.sources ?? [])];
@@ -44,7 +53,7 @@ for (const language of ['ru','uk']) {
     const notes='<footer class="nw-journal-notes" style="font-size:0.8em;line-height:1.4;border-top:1px solid currentColor;margin-top:1.5em;padding-top:0.6em">'+links+'<p><strong>'+sourceLabel+'</strong> '+citations+'</p></footer>';
     const media=place.asset ? '<figure><img src="'+escape(place.asset)+'" alt="'+escape(local.name)+'"></figure>' : '';
     const page = {_id:id,name:local.name+(place.omitEnglish?'':' ('+place.en+')'),type:'text',sort:journal.pages.length*1000,
-      flags:{'gem-maps':{key:place.id,location:structuredClone(place)}},text:{format:1,content:media+prose+notes}};
+      flags:{'gem-maps':{key:place.id,location:structuredClone(place)}},text:{format:1,content:media+prose+secret+notes}};
     journal.pages.push(id);
     operations.push({type:'put',key:'!journal.pages!'+journalId+'.'+id,value:page});
   }

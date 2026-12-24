@@ -1,7 +1,8 @@
 import {ID,OLD_ID,ROOT} from './id.mjs';
-import {copy,defaults,updateMap} from './state.mjs';
+import {copy,defaults,updateMap,mapState} from './state.mjs';
+import {layerMap} from './layers.mjs';
 import {createMap,mapJournal} from './storage.mjs';
-import {convertRecord} from './records.mjs';
+import {convertRecord,composeText,searchWords,textHash,knownTexts} from './records.mjs';
 // One-time copy of data saved under the package ID used before 0.21.0.
 // Old records are only read: an existing new record always wins, so repeated
 // starts change nothing and the previous module version can still be restored.
@@ -42,6 +43,30 @@ export async function bundledPlaces() {
   if(!response.ok)throw Error('places.json '+response.status);
   return new Map((await response.json()).map(place=>[place.id,place]));
 }
+export async function textHistory() {
+  const response=await fetch(foundry.utils.getRoute(ROOT+'data/text-history.json'));
+  if(!response.ok)throw Error('text-history.json '+response.status);
+  return knownTexts(await response.json());
+}
+// A new module version brings new reference texts. A page that still holds an
+// earlier reference text follows it; a text changed in the world stays.
+export async function syncReferenceTexts() {
+  const map=layerMap('city');
+  if(game.settings.get(ID,'storageVersion')<1 || !mapJournal(map))return 0;
+  const [places,known]=await Promise.all([bundledPlaces(),textHistory()]),stale=[];
+  for(const record of Object.values(mapState(map).points)) {
+    const place=places.get(record.id);
+    if(!place || record.custom)continue;
+    for(const language of ['ru','uk']) {
+      const current=composeText(place[language],language),saved=record[language]?.text ?? '';
+      if(saved && textHash(saved)!==textHash(current) && known(record.id,language,saved))stale.push([record.id,language,current,searchWords(place[language])]);
+    }
+  }
+  if(stale.length)await updateMap(map,value=>{
+    for(const [id,language,text,search]of stale){value.points[id][language].text=text;(value.points[id].search ??= {})[language]=search;}
+  });
+  return new Set(stale.map(([id])=>id)).size;
+}
 // 0.22.0: maps move from one shared setting to journals, one page per location.
 // Each map is created in a single operation, so an interrupted start continues
 // with the maps that are still missing. The setting and the separate journals
@@ -51,11 +76,11 @@ export async function migrateStorage() {
   const saved=game.settings.get(ID,'atlasState')?.maps ?? {};
   const own=game.journal.filter(journal=>typeof journal.getFlag(ID,'point')?.map==='string');
   const maps=new Set([...Object.keys(saved),...own.map(journal=>journal.getFlag(ID,'point').map)]);
-  const places=maps.size?await bundledPlaces():new Map();let created=0;
+  const [places,known]=maps.size?await Promise.all([bundledPlaces(),textHistory()]):[new Map()];let created=0;
   for(const map of maps) {
     if(!map || mapJournal(map))continue;
     const value={...defaults(map),...copy(saved[map] ?? {})},points={},attachments=new Map();
-    for(const [id,record]of Object.entries(value.points ?? {}))points[id]=convertRecord({...record,id},record.area || record.custom?undefined:places.get(id));
+    for(const [id,record]of Object.entries(value.points ?? {}))points[id]=convertRecord({...record,id},record.area || record.custom?undefined:places.get(id),(language,html)=>known(id,language,html));
     for(const journal of own.filter(journal=>journal.getFlag(ID,'point').map===map)) {
       const {map:_,name,...point}=copy(journal.getFlag(ID,'point')),id='custom-'+journal.id;
       const title={name:name || journal.name,text:''},pages=[...journal.pages].sort((a,b)=>a.sort-b.sort).map(page=>page.toObject());

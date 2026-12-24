@@ -10,7 +10,8 @@ test('historical Beggars Nest resolves to existing Chasm without creating a sixt
   assert.equal(places.some(p=>p.id==='beggars-nest'),false);
   for(const alias of ["Beggar's Nest",'Beggar’s Nest','Гнездо нищих','Гніздо жебраків'])assert.ok(chasm.aliases.includes(alias));
   const baseline=await read('data/region-default-source.json');assert.deepEqual(chasm.shape,baseline.regions.find(p=>p.id==='chasm').shape);
-  for(const lang of ['ru','uk']){assert.match(chasm[lang].lore,/1451/);assert.match(chasm[lang].lore,/1492/);assert.match(chasm[lang].description,/XIV/);}
+  // The public text tells the present state; the older history is for the GM.
+  for(const lang of ['ru','uk']){assert.match(chasm[lang].lore,/1451/);assert.match(chasm[lang].description,/1480/);assert.match(chasm[lang].gm.facts.join(' '),/XIV/);}
   const registry=await read('data/forgottenmaps-candidates.json'),candidate=registry.features.find(p=>p.name==="Beggar's Nest");
   assert.equal(candidate.moduleId,'chasm');assert.equal(candidate.review.decision,'historical-predecessor-partial-correspondence');assert.equal(registry.features.filter(f=>f.status!=='included').length,10);
 });

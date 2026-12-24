@@ -5,11 +5,13 @@ import {createHash} from 'node:crypto';
 import {journalOperations} from '../../tools/build-pack.mjs';
 import {loreCases} from '../lore-summaries.mjs';
 
+// Player text is lore, description and services. Sources, assumptions and
+// invented hooks belong to the GM notes, which the compendium keeps secret.
 test('player lore is developed prose, retains identities and excludes editorial instructions and later events',async()=>{
  const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url)));
  const pages=journalOperations(places).filter(row=>row.key.startsWith('!journal.pages!'));
  for(const place of places)for(const language of ['ru','uk']){
-  const local=place[language],prose=Object.entries(local).filter(([key])=>key!=='name').map(([,text])=>text).join(' ');
+  const local=place[language],prose=[local.lore,local.description,local.services].filter(Boolean).join(' ');
   const words=prose.trim().split(/\s+/u).length;
   assert.ok(words>=60&&words<=200,`${place.id}/${language}: ${words} words`);
   assert.ok(local.description,place.id+' needs developed location prose');
@@ -18,15 +20,17 @@ test('player lore is developed prose, retains identities and excludes editorial 
   assert.doesNotMatch(prose,/\b(?:149[3-9]|15\d\d)\b/,place.id+' contains a later event');
   const journalId=createHash('sha256').update(language).digest('hex').slice(0,16);
   const compiled=pages.find(row=>row.key.startsWith('!journal.pages!'+journalId+'.')&&row.value.flags['gem-maps'].key===place.id);
-  assert.ok(compiled?.value.text.content.includes(local.description));
-  const html=compiled.value.text.content;
-  assert.ok(html.indexOf(local.description)<html.indexOf('<footer'));
+  const html=compiled.value.text.content,paragraphs=local.description.split('\n\n'),open=html.replace(/<section class="secret"[\s\S]*?<\/section>/,'');
+  for(const paragraph of paragraphs)assert.ok(open.includes('<p>'+paragraph+'</p>'),place.id+' description');
+  assert.ok(html.indexOf(paragraphs[0])<html.indexOf('<footer'));
+  assert.equal(html.includes('<section class="secret"'),Boolean(local.gm),place.id+' GM notes');
+  assert.doesNotMatch(open,/По источникам|За джерелами|Допущения|Припущення|Зацепки|Зачіпки/,place.id+' shows GM notes openly');
   assert.match(html,/<footer class="nw-journal-notes" style="font-size:0\.8em;/);
-  assert.doesNotMatch(html,/<h3>|2026-\d\d-\d\d/);
+  assert.doesNotMatch(open,/<h3>|2026-\d\d-\d\d/);
  }
  const castle=places.find(p=>p.id==='castle');assert.doesNotMatch(castle.ru.lore+castle.ru.description,/принимают в Зале|дела власти решают в Зале/);
  assert.match(places.find(p=>p.id==='lake').ru.lore,/1489/);
- assert.match(places.find(p=>p.id==='chasm-rift').ru.lore,/магически запечатан/);
+ assert.match(places.find(p=>p.id==='chasm-rift').ru.lore,/запечатан магией/);
  assert.match(places.find(p=>p.id==='shining-serpent').ru.lore,/разрушена.*1451/);
 });
 

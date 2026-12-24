@@ -50,6 +50,23 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   await settle(gm,id=>document.querySelector(`.nw-pin[data-place="${id}"]`)?.getAttribute('aria-label')==='Кузница (Old Workshop)'&&document.querySelector(`.nw-pin[data-place="${id}"] .nw-access-icon`)?.dataset.access==='view','custom-'+OWN);
   report.checks.push('native-rename-and-access-reach-the-map');
 
+  // A new module version: an untouched earlier text follows it, a rewritten one stays.
+  const refreshed=await gm.evaluate(async({MAP,OLD})=>{
+    const {updateMap,recordFor,mapState}=await import('/modules/gem-maps/state.mjs'),{composeText}=await import('/modules/gem-maps/records.mjs'),{syncReferenceTexts}=await import('/modules/gem-maps/migration.mjs');
+    const place=(await (await fetch('/modules/gem-maps/data/places.json')).json()).find(place=>place.id==='justice');
+    await updateMap(MAP,map=>{map.points.justice ??= recordFor(place,MAP);map.points.justice.ru.text='<p>'+OLD+'</p>';map.points.justice.uk.text='<p>Свій текст ведучого</p>';});
+    const count=await syncReferenceTexts(),again=await syncReferenceTexts(),{ru,uk}=mapState(MAP).points.justice;
+    return {count,again,ru:ru.text===composeText(place.ru,'ru'),uk:uk.text};
+  },{MAP,OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
+  assert.deepEqual(refreshed,{count:1,again:0,ru:true,uk:'<p>Свій текст ведучого</p>'});report.checks.push('earlier-module-text-follows-new-version');
+  // Notes that come with the module are shown to the GM on the card.
+  const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.facts?.[0] ?? place.ru.gm.hooks[0],text:place.ru.description.split('\n').pop()})));
+  const example=guided.find(place=>place.id!==target && place.id!=='justice');
+  if(example){
+    await select(gm,example.id);await card.locator('.nw-gm-reference',{hasText:example.fact}).waitFor();
+    if(!(await state(gm)).points[example.id])await card.locator('.nw-summary',{hasText:example.text.slice(0,40)}).waitFor();
+    await card.locator('.nw-gm-reference').scrollIntoViewIfNeeded();await gm.mouse.move(5,5);await shot(gm,'gm-module-notes');report.checks.push('module-notes-for-the-gm');
+  }
   // Backup of the journal map: remove, restore, compare. Old files stay readable.
   const kept=await state(gm);
   const result=await gm.evaluate(async({MAP,OWN,old})=>{

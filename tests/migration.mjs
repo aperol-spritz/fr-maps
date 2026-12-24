@@ -20,9 +20,12 @@ import {playwright} from '../../gem/tools/integration/server.mjs';
 
 const ID='gem-maps',OLD='neverwinter-atlas',MAP='modules/gem-maps/assets/neverwinter.webp',OLD_MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
 const OWN='oldWorkshop00001';
+const OLD_TEXT='Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.';
 const synthetic=[
   {key:OLD+'.atlasState',value:JSON.stringify({version:7,maps:{[OLD_MAP]:{color:'#123456',size:30,ownership:{default:2},calibration:{a:[0,0],b:[10,0],feet:500},points:{
     castle:{id:'castle',custom:false,map:OLD_MAP,x:12,y:34,en:'Castle',category:'landmark',asset:'modules/neverwinter-atlas/assets/journals/pins/castle.gif',ownership:{default:2},ru:{name:'Замок',lore:'Текст кампании'},uk:{name:'Замок',lore:'Текст кампанії'}},
+    // A text of an earlier module version, never changed in the world.
+    justice:{id:'justice',custom:false,map:OLD_MAP,x:40,y:60,en:'Hall of Justice',category:'temple',ownership:{default:0},ru:{name:'Зал Правосудия',lore:OLD_TEXT},uk:{name:'Зал Правосуддя',lore:''}},
     ['custom-'+OWN]:{id:'custom-'+OWN,custom:true,map:OLD_MAP,x:27,y:69,en:'Old Workshop',category:'shop',ownership:{default:0},ru:{name:'Старая мастерская',lore:'Вывеска <с молотом>'},uk:{name:'Старая мастерская',lore:''}},
     'area-cove':{id:'area-cove',area:true,custom:true,map:OLD_MAP,x:50,y:50,en:'Cove',category:'water',ownership:{default:0},ru:{name:'Бухта',lore:'Тихая вода'},uk:{name:'Затока',lore:''},shape:{points:[[45,45],[55,45],[55,55]],color:'#2266aa',opacity:.2,hidden:false}}}}}})},
   {key:OLD+'.baseMap',value:'""'},
@@ -74,7 +77,9 @@ try {
     const {mapState}=await import('/modules/gem-maps/state.mjs');
     const all=game.settings.storage.get('world').contents,pick=id=>Object.fromEntries(all.filter(d=>d.key.startsWith(id+'.')).map(d=>[d.key.slice(id.length+1),d._source.value]));
     const maps=game.journal.filter(j=>j.flags[ID]?.map).map(j=>j.toObject());
-    return {next:pick(ID),old:pick(OLD),language:game.settings.get(ID,'language'),own:game.journal.filter(j=>j.flags[OLD]).map(j=>j.toObject()),maps,states:Object.fromEntries(maps.map(j=>[j.flags[ID].map.image,mapState(j.flags[ID].map.image)]))};
+    const {composeText}=await import('/modules/gem-maps/records.mjs'),places=await (await fetch('/modules/gem-maps/data/places.json')).json();
+    const reference=Object.fromEntries(places.map(place=>[place.id,{ru:composeText(place.ru,'ru'),uk:composeText(place.uk,'uk')}]));
+    return {reference,next:pick(ID),old:pick(OLD),language:game.settings.get(ID,'language'),own:game.journal.filter(j=>j.flags[OLD]).map(j=>j.toObject()),maps,states:Object.fromEntries(maps.map(j=>[j.flags[ID].map.image,mapState(j.flags[ID].map.image)]))};
   },{ID,OLD});
   const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const first=await read();
@@ -84,7 +89,7 @@ try {
     assert.deepEqual(JSON.parse(first.next[key]),renamed(row.value),key);
     assert.ok(!first.next[key].includes('modules/'+OLD+'/'),'No old paths: '+key);
   }
-  const saved=renamed(rows.find(row=>row.key.endsWith('.atlasState')).value).maps,ownId='custom-'+OWN;
+  const saved=renamed(rows.find(row=>row.key.endsWith('.atlasState')).value).maps,ownId='custom-'+OWN,authored=[];
   assert.deepEqual(Object.keys(first.states).sort(),[...new Set([...Object.keys(saved),MAP])].sort(),'One journal per map');
   for(const [map,state]of Object.entries(saved)){
     const actual=first.states[map];
@@ -97,10 +102,17 @@ try {
       assert.deepEqual(page.ownership,point.ownership,id+' access');
       for(const language of ['ru','uk']){
         assert.equal(page[language].name,point[language].name,id+' name');
-        for(const text of ['lore','description','details','services','organizations','reconstruction'].map(field=>point[language][field]).filter(Boolean))assert.ok(page[language].text.replaceAll('&nbsp;',' ').includes(escape(text)),id+' '+language+' prose');
+        // A text that came with an earlier module version follows the module;
+        // a text written in the world is kept word for word.
+        const texts=['lore','description','details','services','organizations','reconstruction'].map(field=>point[language][field]).filter(Boolean);
+        if(first.reference[id] && page[language].text===first.reference[id][language])continue;
+        if(first.reference[id] && texts.length)authored.push(id+'/'+language);
+        for(const text of texts)assert.ok(page[language].text.replaceAll('&nbsp;',' ').includes(escape(text)),id+' '+language+' prose');
       }
     }
   }
+  // Both real worlds hold nothing but earlier module texts.
+  assert.deepEqual(authored,process.env.ATLAS_MIGRATION_FIXTURE?[]:['castle/ru','castle/uk'],'Only texts written in the world stay');
   report.points=Object.keys(first.states[MAP].points).length;
   // An own location keeps its marker, notes and further pages; its journal stays.
   const city=first.maps.find(j=>j.flags[ID].map.image===MAP),notes=city.pages.filter(p=>p.flags[ID]?.notesFor===ownId);

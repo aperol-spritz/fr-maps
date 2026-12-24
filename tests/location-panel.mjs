@@ -5,6 +5,8 @@ import path from 'node:path';
 import {login} from './foundry-helpers.mjs';
 export async function locationPanel(page,report,server,screenshots){
  const ID='gem-maps',map='modules/gem-maps/assets/neverwinter.webp';
+ // The map redraws after the journal update arrives: wait for the indicator.
+ const shows=async(icon,access)=>{for(let i=0;i<50 && await icon.getAttribute('data-access')!==access;i++)await page.waitForTimeout(100);assert.equal(await icon.getAttribute('data-access'),access);};
  const original=await readMap(page,map);
  const players=await page.evaluate(async()=>{const users=await User.createDocuments([{name:'Panel Reader',role:CONST.USER_ROLES.PLAYER},{name:'Panel Excluded',role:CONST.USER_ROLES.PLAYER}]);return users.map(u=>u.id);});
  const atlas=page.locator('.nw-atlas'),settings=page.locator('.nw-settings');let readerContext,blockedContext;
@@ -35,9 +37,9 @@ export async function locationPanel(page,report,server,screenshots){
   await closeJournals();await select('castle');
   await page.evaluate(async({ID,map})=>{const {patchPoint}=await import('/modules/gem-maps/state.mjs');const source=(await(await fetch('/modules/gem-maps/data/places.json')).json()).find(p=>p.id==='castle');await patchPoint(source,map,{ownership:{default:2}});},{ID,map});
   const eye=card.locator('.nw-card-access');
-  for(const [level,color]of [[3,'owner'],[0,'none'],[2,'view']]){await eye.click({button:'right'});await waitForPoint(page,map,'castle','point?.ownership.default===data',level);assert.equal(await eye.getAttribute('data-access'),color);assert.equal(await atlas.locator('.nw-pin[data-place=castle] .nw-access-icon').getAttribute('data-access'),color);}
+  for(const [level,color]of [[3,'owner'],[0,'none'],[2,'view']]){await eye.click({button:'right'});await waitForPoint(page,map,'castle','point?.ownership.default===data',level);await shows(eye,color);await shows(atlas.locator('.nw-pin[data-place=castle] .nw-access-icon'),color);}
   assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),false);
-  await eye.dblclick();assert.equal(await settings.locator('[data-user=default]').inputValue(),'2');await settings.locator(`[data-user="${players[1]}"]`).selectOption('0');await settings.locator('[type=submit]').click();await settings.waitFor({state:'detached'});assert.equal(await eye.getAttribute('data-access'),'partial');
+  await eye.dblclick();assert.equal(await settings.locator('[data-user=default]').inputValue(),'2');await settings.locator(`[data-user="${players[1]}"]`).selectOption('0');await settings.locator('[type=submit]').click();await settings.waitFor({state:'detached'});await shows(eye,'partial');
   // Check the published reader, marker and loss of access in independent clients.
   await page.evaluate(async({ID,map})=>{const {updateMap}=await import('/modules/gem-maps/state.mjs');await updateMap(map,value=>{value.ownership={default:2};});},{ID,map});
   readerContext=await page.context().browser().newContext({viewport:{width:1440,height:1000}});await readerContext.addInitScript(()=>localStorage.setItem('core.tourProgress',JSON.stringify({core:{welcome:3}})));const reader=await readerContext.newPage();await login(reader,server,{user:'Panel Reader',gm:false});
@@ -60,19 +62,19 @@ export async function locationPanel(page,report,server,screenshots){
   assert.equal(await reader.locator('.nw-pin[data-place=castle]').count(),1);assert.equal(await excluded.locator('.nw-pin[data-place=castle]').count(),0);
   await reader.locator('.nw-atlas input[type=search]').fill('Castle Never');await reader.locator('[data-list-place=castle]').dblclick();await reader.locator('.nw-public-reader').waitFor();
   const readerText=await reader.locator('.nw-public-reader').innerText();
-  assert.match(readerText,/1451/);assert.match(readerText,/1489/);assert.doesNotMatch(readerText,/Реконструк|Реконструкц|сохраняем|2026-/);assert.equal(await reader.locator('.nw-card-access').count(),0);
+  assert.match(readerText,/1451/);assert.match(readerText,/1490/);assert.doesNotMatch(readerText,/Реконструк|Реконструкц|сохраняем|2026-/);assert.equal(await reader.locator('.nw-card-access').count(),0);
   await reader.locator('.nw-public-reader button').last().click();
   const evidence=path.join(screenshots,'location-panel');await fs.mkdir(evidence,{recursive:true});
   await atlas.locator('input[type=search]').fill('');
   await atlas.screenshot({path:path.join(evidence,'selected-card.png')});
   await atlas.locator('input[type=search]').fill('Castle Never');
-  await eye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===3');assert.equal(await eye.getAttribute('data-access'),'partial');
+  await eye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===3');await shows(eye,'partial');
   await eye.dblclick();assert.equal(await settings.locator(`[data-user="${players[1]}"]`).inputValue(),'0');await settings.locator('[data-cancel]').click();
   await card.locator('[data-point-settings]').click();assert.equal(await settings.locator('[data-permissions]').count(),0);await settings.locator('[data-cancel]').click();
   // The pin eye has the same independent gestures and must not select/drag it.
   const pinEye=atlas.locator('.nw-pin[data-place=castle] .nw-access-icon');await pinEye.dblclick();await settings.waitFor();await settings.locator('[data-cancel]').click();
   await reader.locator('.nw-atlas [data-open-journal]').click();await reader.locator('.nw-public-reader').waitFor();
-  await pinEye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===0');assert.equal(await eye.getAttribute('data-access'),'none');assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),true);
+  await pinEye.click({button:'right'});await waitForPoint(page,map,'castle','point.ownership.default===0');await shows(eye,'none');assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),true);
   await reader.locator('.nw-pin[data-place=castle]').waitFor({state:'detached'});assert.equal(await reader.locator('.nw-atlas article').isVisible(),false);
   await reader.locator('.nw-public-reader').waitFor({state:'detached'});
   report.checks.push('location-card-frame-and-title-hover','list-double-click-opens-exact-journal-page','blank-map-right-click-clears-selection','eye-default-view-owner-hide-cycle','partial-player-access-is-yellow','eye-manual-access-and-pin-gestures','gear-does-not-edit-access','quick-cycle-preserves-individual-exceptions','independent-player-reader-gets-expanded-lore','excluded-player-has-no-marker','revocation-removes-player-marker-and-card');

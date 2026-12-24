@@ -259,3 +259,8 @@
 .nw-editor-field .ProseMirror { padding:8px 12px; }
 /* The dialog has its own save button; this one would only store a draft. */
 .nw-editor-field .editor-menu [data-action=save] { display:none; }
+/* Notes are read in full: the side panel scrolls, not a box inside it. */
+.nw-atlas article .nw-gm-notes .nw-rich-text { max-height:none; overflow:visible; }
+.nw-gm-reference h4 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+.nw-gm-reference ul { margin:2px 0 6px; padding-left:18px; }
+.nw-gm-reference p { margin:4px 0 0; }

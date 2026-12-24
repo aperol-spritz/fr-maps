@@ -20,7 +20,7 @@ export async function skyholdLore(page,report){
       assert.equal(await atlas.locator('nav [data-list-place="river-district"]').count(),1);
       await atlas.locator('nav [data-list-place="river-district"]').click();
       assert.match(await atlas.locator('article [data-open-journal]').innerText(),/River District/);
-      assert.match(await atlas.locator('.nw-summary').innerText(),language==='ru'?/Восточная часть/:/Східна частина/);
+      assert.match(await atlas.locator('.nw-summary').innerText(),language==='ru'?/Восточную часть/:/Східну частину/);
     }
   }
   await atlas.locator('input[type=search]').fill('Skull Fortress');await atlas.locator('nav [data-list-place="skull-fortress"]').click();

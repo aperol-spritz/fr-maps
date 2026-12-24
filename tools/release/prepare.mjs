@@ -23,7 +23,7 @@ export function verifyRuntime(manifest,entries){
     if(name.endsWith('.mjs'))for(const match of text.matchAll(/(?:from\s*|import\s*\(\s*)['"](\.\.?\/[^'"]+)['"]/g))exists(path.posix.normalize(path.posix.join(path.posix.dirname(name),match[1])));
     if(name.endsWith('.css'))for(const match of text.matchAll(/url\(["']?([^"')]+)["']?\)/g))if(!/^(https?:|data:)/.test(match[1]))exists(path.posix.normalize(path.posix.join(path.posix.dirname(name),match[1])));
   }
-  for(const f of ['data/places.json','lang/uk-ui.json','assets/neverwinter.webp','assets/evernight.jpg','assets/underground-pending.svg'])exists(f);
+  for(const f of ['data/places.json','data/text-history.json','lang/uk-ui.json','assets/neverwinter.webp','assets/evernight.jpg','assets/underground-pending.svg'])exists(f);
 }
 export function verifyArchive(manifestBytes,zipBytes,{tag,repository,sha}={}){
   // Reject duplicate ZIP entries before unzipSync would collapse their names.

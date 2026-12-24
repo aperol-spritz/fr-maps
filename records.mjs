@@ -8,24 +8,60 @@ const headings={
   ru:{services:'Услуги',organizations:'Организации и 1492 год',reconstruction:'Реконструкция на 1492 год'},
   uk:{services:'Послуги',organizations:'Організації та 1492 рік',reconstruction:'Реконструкція на 1492 рік'}
 };
+const paragraphs=text=>text.split(/\n\s*\n/).filter(part=>part.trim()).map(part=>paragraph(part.trim())).join('');
 // Bundled places keep separate plain paragraphs; a page holds one rich text.
 export function composeText(local,language) {
   if(typeof local?.text==='string')return local.text;
   return order.filter(field=>typeof local?.[field]==='string' && local[field].trim()).map(field=>{
     const title=headings[language][field];
     if(field==='services')return '<p><strong>'+title+':</strong> '+escapeHTML(local[field]).replaceAll('\n','<br>')+'</p>';
-    return (title?'<h3>'+title+'</h3>':'')+paragraph(local[field]);
+    return (title?'<h3>'+title+'</h3>':'')+paragraphs(local[field]);
   }).join('');
+}
+const noteTitles={
+  ru:{facts:'По источникам',assumed:'Допущения для 1492 года',hooks:'Зацепки, придуманы для игры'},
+  uk:{facts:'За джерелами',assumed:'Припущення для 1492 року',hooks:'Зачіпки, вигадані для гри'}
+};
+export const noteParts=Object.keys(noteTitles.ru);
+// Reference notes for the GM keep sourced facts, assumptions about the year of
+// play and invented hooks apart.
+export function composeNotes(local,language) {
+  const notes=local?.gm;
+  if(!notes)return '';
+  return noteParts.filter(part=>Array.isArray(notes[part]) && notes[part].length).map(part=>
+    '<p><strong>'+noteTitles[language][part]+'</strong></p><ul>'+notes[part].map(item=>'<li>'+escapeHTML(item)+'</li>').join('')+'</ul>').join('');
+}
+// Reference texts are compared without markup and spacing: an editor may
+// rewrite both without anyone changing a word.
+const entities={amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",nbsp:' '};
+export const plainText=html=>String(html ?? '').replace(/<[^>]*>/g,' ').replace(/&(amp|lt|gt|quot|#39|nbsp);/g,(_,name)=>entities[name]).replace(/\s+/g,' ').trim();
+export function textHash(html) {
+  let a=0xdeadbeef,b=0x41c6ce57;
+  for(const char of plainText(html)){const code=char.codePointAt(0);a=Math.imul(a^code,2654435761);b=Math.imul(b^code,1597334677);}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
+  b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return (4294967296*(2097151&b)+(a>>>0)).toString(36);
+}
+// `history` lists every reference text the module has shipped (see
+// tools/text-history.mjs). A text found there was not written in the world.
+export function knownTexts(history) {
+  const any=new Set(history?.any ?? []);
+  return (id,language,html)=>{const hash=textHash(html);return any.has(hash) || Boolean(history?.places?.[id]?.[language]?.includes(hash));};
 }
 // Words that find a location although they are not part of its name.
 export const searchWords=local=>typeof local?.search==='string'?local.search:[local?.services,local?.organizations].filter(Boolean).join(' ');
 // Records saved before 0.22.0 store plain paragraphs. `place` fills those that
 // were added to the bundled data later; authored text is never replaced.
-export function convertRecord(old,place) {
+// `known(language,html)` tells whether a text is an earlier reference text:
+// a record that holds nothing else receives the current reference text.
+export function convertRecord(old,place,known) {
   const {ru,uk,map,lastMove,...rest}=old;
   const local=language=>{
     const own={...(old[language] ?? {})};
-    if(place && typeof own.text!=='string')for(const field of order)if(own[field]===undefined && place[language]?.[field])own[field]=place[language][field];
+    if(!place || typeof own.text==='string')return own;
+    const written=order.filter(field=>typeof own[field]==='string' && own[field].trim());
+    if(known && written.every(field=>known(language,paragraph(own[field]))))return {...place[language],name:own.name ?? place[language]?.name};
+    for(const field of order)if(own[field]===undefined && place[language]?.[field])own[field]=place[language][field];
     return own;
   };
   const texts={ru:local('ru'),uk:local('uk')};

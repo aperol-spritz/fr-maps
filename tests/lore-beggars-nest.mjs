@@ -38,10 +38,11 @@ export async function beggarsNestLore(page,report){
   const territory=atlas.locator('polygon[data-zone="chasm"]');await territory.focus();await territory.press('Enter');
   assert.match(await atlas.locator('.nw-summary').innerText(),/Гнізда жебраків/);
   await atlas.locator('article [data-open-journal]').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(el=>el.innerText.includes('Гніздо жебраків було житловим районом XIV століття')));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(el=>el.innerText.includes('Гніздо жебраків було районом бідноти')));
   const journals=await page.evaluate(async()=>{const docs=await game.packs.get('gem-maps.city').getDocuments();return docs.map(j=>({lang:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content}))}));});
   for(const j of journals){assert.equal(j.pages.length,66);const text=id=>j.pages.find(p=>p.key===id).html;
-    assert.match(text('chasm'),j.lang==='ru'?/Гнездо нищих было жилым районом/:/Гніздо жебраків було житловим районом/);
+    // The district tells its older history to the GM only.
+    assert.match(text('chasm'),j.lang==='ru'?/<section class="secret"[^>]*>.*Гнездо нищих было районом бедноты/:/<section class="secret"[^>]*>.*Гніздо жебраків було районом бідноти/);
     assert.match(text('paupers'),j.lang==='ru'?/Гнездо нищих было жилым районом/:/Гніздо жебраків було житловим районом/);
     for(const id of ['neverwinter-academy','shining-serpent'])assert.match(text(id),/1451/);
   }
