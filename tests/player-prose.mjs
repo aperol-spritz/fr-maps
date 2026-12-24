@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
+import path from 'node:path';
 
 // Inspect Foundry's enriched and sanitized HTML, rather than just compiler output.
-export async function playerProse(page,report){
- const evidence=new URL('../docs/testing/player-prose-2026-11-15/',import.meta.url);
+export async function playerProse(page,report,screenshots){
+ const evidence=path.join(screenshots,'player-prose');
  await fs.mkdir(evidence,{recursive:true});
  for(const language of ['ru','uk']){
   await page.evaluate(async language=>{
@@ -23,7 +23,7 @@ export async function playerProse(page,report){
   assert.ok(actual.bodyBeforeNotes);assert.match(actual.text,/1489/);
   assert.doesNotMatch(actual.text,/Реконструк|сохраняем|зберігаємо|2026-\d\d-\d\d/);
   assert.ok(actual.links.length>0);assert.ok(actual.sources.some(url=>url.includes('forgottenrealms.fandom.com')));
-  await page.locator('.journal-entry:visible').last().screenshot({path:fileURLToPath(new URL(language+'-lake.png',evidence))});
+  await page.locator('.journal-entry:visible').last().screenshot({path:path.join(evidence,language+'-lake.png')});
   report.playerProse??=[];report.playerProse.push({language,bodyFont:actual.bodyFont,notesFont:actual.font,links:actual.links.length});
  }
  await page.evaluate(async()=>{for(const app of foundry.applications.instances.values())if(app.document?.documentName==='JournalEntry')await app.close();});

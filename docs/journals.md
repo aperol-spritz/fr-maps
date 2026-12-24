@@ -98,15 +98,15 @@ requires no external content or other module.
 
 ## Automated Foundry ZIP scenario
 
-With the licensed Foundry 14.370 / dnd5e 6.1.0 environment and pinned Playwright
-1.62.1 used by the retained repository browser tests:
+Use a licensed Foundry installation, its dnd5e system and Playwright 1.62.1.
+For Foundry 14.371, use Node 24.22.3 or a later Node 24 patch release.
 
 ```sh
 npm run test:foundry:journals -- build/local-<unique>/module.zip
 ```
 
-The test uses the sibling GEM harness's environment/library discovery and login
-helpers. `GEM_PLAYWRIGHT_PATH`, `GEM_BROWSER_EXECUTABLE`, `GEM_FOUNDRY_APP`,
+The ZIP test uses Atlas's version matrix and the sibling GEM harness's browser
+and login helpers. `GEM_PLAYWRIGHT_PATH`, `GEM_BROWSER_EXECUTABLE`, `GEM_FOUNDRY_APP`,
 `GEM_DND5E_SYSTEM`, `GEM_FOUNDRY_LICENSE` and `GEM_TEST_PORT` override local defaults.
 It extracts the validated ZIP into an owned temporary data directory, copies the
 system without opening source packs (checking source/copy hashes), creates a new
@@ -120,12 +120,11 @@ image rendering in a journal sheet and all six atlas pins in an empty world,
 plus inherited defaults and explicit image removal on existing records.
 All source campaigns remain untouched.
 The server stops and disposable world/system/module/license copies are removed
-in cleanup. Results go to ignored `tests/journals-latest.json`; copy a successful
-report into `docs/testing/` when retaining release evidence.
+in cleanup. The report defaults to `tests/journals-latest.json` and screenshots
+go to the adjacent `evidence/journals-latest/` directory. Set `ATLAS_JOURNAL_REPORT`
+to an absolute filename to choose a different output location.
 
 The existing `tests/access.mjs` and `tests/city.mjs` scenarios remain intact.
 
-Current verified system baseline: **dnd5e 6.1.0**, recorded on 2026-11-15.
-Evidence and limits: [compatibility report](testing/dnd5e-6.1.0-2026-11-15/README.md).
-The isolated ZIP/journal suite uses `tests/environment.mjs`; historical 6.0.6
-reports describe earlier runs and are retained unchanged.
+The isolated ZIP/journal suite uses `tests/environment.mjs`. Earlier dnd5e
+6.1.0 and 6.0.6 runs are recorded in the [0.19.0 preflight](testing/0.19.0-2026-11-15/preflight.json).

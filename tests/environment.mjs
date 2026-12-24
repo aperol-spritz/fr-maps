@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-// Current verified Atlas baseline (2026-11-15); GEM has an independent baseline.
-export const CURRENT_DND5E_VERSION='6.1.0';
-export const SUPPORTED_DND5E_VERSIONS=['6.0.6',CURRENT_DND5E_VERSION];
+// Atlas compatibility targets are independent of GEM's test matrix.
+export const CURRENT_DND5E_VERSION='6.1.2';
+export const SUPPORTED_DND5E_VERSIONS=['6.0.6','6.1.0',CURRENT_DND5E_VERSION];
 export async function environment(){
  assert.match(process.versions.node,/^24\./,'Use Node 24');
  const app=path.resolve(process.env.GEM_FOUNDRY_APP || 'F:/FoundryVTT/Foundry Virtual Tabletop/resources/app');
@@ -11,7 +11,7 @@ export async function environment(){
  const license=path.resolve(process.env.GEM_FOUNDRY_LICENSE || 'F:/FoundryVTT/Config/license.json');
  const release=JSON.parse(await fs.readFile(path.join(app,'package.json'))).release;
  const foundryVersion=`${release.generation}.${release.build}`;
- assert.ok(['14.369','14.370'].includes(foundryVersion),'Unsupported Foundry: '+foundryVersion);
+ assert.ok(['14.369','14.370','14.371'].includes(foundryVersion),'Unsupported Foundry: '+foundryVersion);
  const systemVersion=JSON.parse(await fs.readFile(path.join(system,'system.json'))).version;
  assert.ok(SUPPORTED_DND5E_VERSIONS.includes(systemVersion),'Unsupported dnd5e: '+systemVersion);
  await fs.access(license);

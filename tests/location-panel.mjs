@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import {login} from '../../gem/tests/integration/helpers.mjs';
-export async function locationPanel(page,report,server){
+export async function locationPanel(page,report,server,screenshots){
  const ID='neverwinter-atlas',map='modules/neverwinter-atlas/assets/neverwinter.webp';
  const original=await page.evaluate(ID=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),ID);
  const players=await page.evaluate(async()=>{const users=await User.createDocuments([{name:'Panel Reader',role:CONST.USER_ROLES.PLAYER},{name:'Panel Excluded',role:CONST.USER_ROLES.PLAYER}]);return users.map(u=>u.id);});
@@ -43,7 +44,15 @@ export async function locationPanel(page,report,server){
   for(const [client,expected]of [[reader,2],[excluded,0]]){
     // Independent clients may still be consuming the preceding setting update.
     // Assert their effective grants before testing the resulting marker UI.
-    await client.waitForFunction(({ID,map,expected})=>{const value=game.settings.get(ID,'atlasState').maps[map],grants=value?.points.castle?.ownership;return Number(value?.ownership.default)===2&&Number(grants?.[game.user.id]??grants?.default??0)===expected;},{ID,map,expected});
+    try {
+      await client.waitForFunction(({ID,map,expected})=>{const value=game.settings.get(ID,'atlasState').maps[map],grants=value?.points.castle?.ownership;return Number(value?.ownership.default)===2&&Number(grants?.[game.user.id]??grants?.default??0)===expected;},{ID,map,expected});
+    } catch (error) {
+      report.playerAccess=await client.evaluate(({ID,map,expected})=>{
+        const value=game.settings.get(ID,'atlasState').maps[map],grants=value?.points.castle?.ownership;
+        return {user:game.user.name,expected,mapGrant:value?.ownership.default,markerGrant:grants?.[game.user.id]??grants?.default};
+      },{ID,map,expected}).catch(()=>null);
+      throw error;
+    }
     await client.locator('body').click({position:{x:500,y:20}});await client.keyboard.press('KeyM');await client.locator('.nw-atlas').waitFor();
   }
   await reader.locator('.nw-pin[data-place=castle]').waitFor({state:'attached'});
@@ -52,9 +61,9 @@ export async function locationPanel(page,report,server){
   const readerText=await reader.locator('.nw-public-reader').innerText();
   assert.match(readerText,/1451/);assert.match(readerText,/1489/);assert.doesNotMatch(readerText,/Реконструк|Реконструкц|сохраняем|2026-/);assert.equal(await reader.locator('.nw-card-access').count(),0);
   await reader.locator('.nw-public-reader button').last().click();
-  const evidence=new URL('../docs/testing/location-panel-2026-11-15/',import.meta.url);await fs.mkdir(evidence,{recursive:true});
+  const evidence=path.join(screenshots,'location-panel');await fs.mkdir(evidence,{recursive:true});
   await atlas.locator('input[type=search]').fill('');
-  await atlas.screenshot({path:new URL('selected-card.png',evidence).pathname.replace(/^\/([A-Z]:)/,'$1')});
+  await atlas.screenshot({path:path.join(evidence,'selected-card.png')});
   await atlas.locator('input[type=search]').fill('Castle Never');
   await eye.click({button:'right'});await page.waitForFunction(({ID,map})=>game.settings.get(ID,'atlasState').maps[map].points.castle.ownership.default===3,{ID,map});assert.equal(await eye.getAttribute('data-access'),'partial');
   await eye.dblclick();assert.equal(await settings.locator(`[data-user="${players[1]}"]`).inputValue(),'0');await settings.locator('[data-cancel]').click();

@@ -30,12 +30,14 @@ import {playerProse} from './player-prose.mjs';
 const zipFile=process.argv[2];if(!zipFile)throw Error('Usage: npm run test:foundry:journals -- build/local-…/module.zip');
 const designOnly=process.argv.includes('--design-only');
 const locationOnly=process.argv.includes('--location-panel-only');
+const reportFile=process.env.ATLAS_JOURNAL_REPORT ?? path.join(ROOT,process.env.ATLAS_REPORT_FILE || 'tests/journals-latest.json');
+const screenshots=path.join(path.dirname(reportFile),'evidence',path.basename(reportFile,'.json'));
 const zip=await fs.readFile(zipFile),entries=unzipSync(zip),checked=verifyArchive(entries['module.json'],zip);
 const audit=await verifyPackData(checked),env=await environment();
 const root=await fs.mkdtemp(path.join(os.tmpdir(),'neverwinter-journal-test-'));
 const token=randomUUID(),world='atlas-journals-'+token.slice(0,8),server={...env,world,token};
 const report={status:'failed',foundry:env.foundryVersion,dnd5e:env.systemVersion,zipSha256:sha256(zip),audit,checks:[]};
-report.scope=designOnly?'ZIP journals, media and design; other UI scenarios omitted':'Full ZIP journal/UI suite';
+report.scope=designOnly?'ZIP journals, media and design; other UI scenarios omitted':locationOnly?'ZIP journals, media and location access panel':'Full ZIP journal/UI suite';
 let child,browser,log,exited;
 const json=async(file,value)=>fs.writeFile(file,JSON.stringify(value,null,2)+'\n');
 async function snapshot(directory) {return Object.fromEntries(await Promise.all((await files(directory)).filter(f=>!['LOCK','LOG','LOG.old'].includes(path.basename(f))).map(async f=>[f,sha256(await fs.readFile(path.join(directory,f)))])));}
@@ -84,7 +86,7 @@ try {
   await page.locator(`[data-entry-id="${first._id}"]`).first().dblclick();
   await page.waitForFunction(id=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.id===id),first._id);
   report.checks.push('opened-from-compendium-sidebar','opened-journal-sheet');
-  await playerProse(page,report);
+  await playerProse(page,report,screenshots);
   await page.evaluate(async id=>{await (await game.packs.get('neverwinter-atlas.city').getDocument(id)).sheet.render({force:true});},first._id);
   const pinSources=JSON.parse(Buffer.from(entries['data/places.json']).toString()).filter(p=>p.asset);
   if(pinSources.length) {
@@ -133,7 +135,7 @@ try {
   await page.evaluate(()=>game.packs.get('neverwinter-atlas.city').render(true));
   await page.locator(`[data-entry-id="${first._id}"]`).first().waitFor();
   if(!designOnly){
-    await locationPanel(page,report,server);
+    await locationPanel(page,report,server,screenshots);
     if(!locationOnly){
     await loreSummaries(page,report);
     await streetLore(page,report);
@@ -143,7 +145,7 @@ try {
   await groupedList(page,report);
     }
   }
-  if(!locationOnly){await designFlow(page,report);await unrollFlow(page,report);}
+  if(!locationOnly){await designFlow(page,report,screenshots);await unrollFlow(page,report,screenshots);}
   report.checks.push('pack-reopens-after-reload');assert.deepEqual(errors,[]);report.status='passed';
 } catch(error) {report.error=error.stack;throw error;}
 finally {
@@ -152,5 +154,5 @@ finally {
   assert.equal(path.dirname(root),path.resolve(os.tmpdir()));assert.ok(path.basename(root).startsWith('neverwinter-journal-test-'));
   for(const name of ['Data','Config','Logs'])await fs.rm(path.join(root,name),{recursive:true,force:true});
   report.cleanup={serverStopped:true,disposablePayloadRemoved:true};report.finished=new Date().toISOString();
-  await json(process.env.ATLAS_JOURNAL_REPORT ?? path.join(ROOT,process.env.ATLAS_REPORT_FILE || 'tests/journals-latest.json'),report);console.log(JSON.stringify(report,null,2));
+  await json(reportFile,report);console.log(JSON.stringify(report,null,2));
 }

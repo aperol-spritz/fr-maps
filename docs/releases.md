@@ -14,7 +14,7 @@ install using the public GitHub manifest URL.
 Repository: **https://github.com/aperol-spritz/fr-maps**.
 Foundry package ID: **`neverwinter-atlas`**; title: **Neverwinter: City Map**.
 Compatibility is copied exactly from `module.json` (currently minimum `14`,
-verified `14.370`). Development/build runtime is Node **24.x**.
+verified `14.371`). Development/build runtime is Node **24.x**.
 
 At the initial bootstrap inspection on 2026-11-09, the remote was public and empty, with default branch
 `main`, no refs, releases or workflows. The local module directory had no Git
@@ -64,7 +64,7 @@ It includes the 66-location/132-page prose expansion, grouped lists, bulk marker
 access, journal stacking fix, two parchment designs and the reveal animation.
 All 41 portable tests passed. The exact local release ZIP passed the full
 80-check scenario on both dnd5e 6.1.0 and 6.0.6 with separate copied systems;
-the downloaded public ZIP passed all 80 checks on the current 6.1.0 baseline.
+the downloaded public ZIP passed all 80 checks on the 6.1.0 baseline used for publication.
 Public files were verified against the exact tag commit and the stable manifest
 was confirmed to return 0.19.0. See [release notes](releases/0.19.0.md),
 [preflight matrix](testing/0.19.0-2026-11-15/preflight.json) and

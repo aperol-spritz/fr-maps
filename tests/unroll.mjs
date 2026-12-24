@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
-export async function unrollFlow(page,report){
+export async function unrollFlow(page,report,evidenceRoot){
   const ID='neverwinter-atlas',atlas=page.locator('.nw-atlas');
-  const evidence=new URL('../docs/testing/unroll-2026-11-15/',import.meta.url);await fs.mkdir(evidence,{recursive:true});
+  const evidence=path.join(evidenceRoot,'unroll');await fs.mkdir(evidence,{recursive:true});
   const open=async()=>{await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();};
   const close=async()=>{await page.keyboard.press('Escape');await atlas.waitFor({state:'detached'});};
   const settled=async()=>page.waitForFunction(()=>{const el=document.querySelector('.nw-atlas');return el&&!el.classList.contains('nw-unrolling')&&!el.querySelector('.nw-unroll-roll')&&getComputedStyle(el).clipPath==='none';});
@@ -24,7 +25,7 @@ export async function unrollFlow(page,report){
       const frame=await inspect(time);assert.deepEqual(frame.rect,start.rect,'Opening never changes window geometry');assert.equal(frame.transform,'none','Text/map are not stretched');
       const expected=design==='aged'?'parchment-aged.png':'parchment.png';for(const roll of frame.rolls)assert.ok(roll.paper.includes(expected));
       if(time===900){assert.ok(frame.rolls[0].left<start.rolls[0].left,'Left roll moves outwards');assert.ok(frame.rolls[1].left>start.rolls[1].left,'Right roll moves outwards');assert.notEqual(frame.clip,start.clip);}
-      await atlas.screenshot({path:new URL(design+'-'+label+'.png',evidence).pathname.replace(/^\/([A-Z]:)/,'$1')});screenshots.push({design,label,...frame});
+      await atlas.screenshot({path:path.join(evidence,design+'-'+label+'.png')});screenshots.push({design,label,...frame});
     }
     await page.evaluate(()=>{const el=document.querySelector('.nw-atlas');el.getAnimations({subtree:true}).filter(a=>a.effect.target===el||a.effect.target.classList.contains('nw-unroll-roll')).forEach(a=>a.finish());});
     await settled();const final=await inspect(null);assert.deepEqual(final.rect,start.rect);assert.equal(final.rolls.length,0);

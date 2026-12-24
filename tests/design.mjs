@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
 // Run against the ZIP installed in a disposable Foundry world, never a campaign.
-export async function designFlow(page,report){
+export async function designFlow(page,report,screenshots){
   const ID='neverwinter-atlas',atlas=page.locator('.nw-atlas');
   const palette=atlas.locator('[data-design]'),menu=atlas.locator('.nw-design-tools');
   const open=async()=>{await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();};
@@ -21,8 +22,8 @@ export async function designFlow(page,report){
     for(const [selector,rect]of Object.entries(expected))for(const key of ['x','y','width','height'])assert.ok(Math.abs(actual[selector][key]-rect[key])<.1,`${selector}.${key} changed: ${rect[key]} -> ${actual[selector][key]}`);
     assert.equal(actual[':scope'].padding,expected[':scope'].padding,'Shared content padding');
   };
-  const evidence=new URL('../docs/testing/design-menu-2026-11-15/',import.meta.url);await fs.mkdir(evidence,{recursive:true});
-  const screenshot=async name=>atlas.screenshot({path:new URL(name+'.png',evidence).pathname.replace(/^\/([A-Z]:)/,'$1')});
+  const evidence=path.join(screenshots,'design');await fs.mkdir(evidence,{recursive:true});
+  const screenshot=async name=>atlas.screenshot({path:path.join(evidence,name+'.png')});
   await page.evaluate(ID=>game.settings.set(ID,'design','classic'),ID);
   await open();await atlas.locator('[data-lang=ru]').click();
   assert.equal(await atlas.getAttribute('data-design'),'classic');
