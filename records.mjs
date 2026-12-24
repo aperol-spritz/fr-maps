@@ -19,12 +19,12 @@ export function composeText(local,language) {
   }).join('');
 }
 const noteTitles={
-  ru:{facts:'По источникам',assumed:'Допущения для 1492 года',hooks:'Зацепки, придуманы для игры'},
-  uk:{facts:'За джерелами',assumed:'Припущення для 1492 року',hooks:'Зачіпки, вигадані для гри'}
+  ru:{facts:'Что известно',now:'Сейчас, 1492 год'},
+  uk:{facts:'Що відомо',now:'Зараз, 1492 рік'}
 };
 export const noteParts=Object.keys(noteTitles.ru);
-// Reference notes for the GM keep sourced facts, assumptions about the year of
-// play and invented hooks apart.
+// Reference notes for the GM: what is known of the place and how it stands in
+// the year of play.
 export function composeNotes(local,language) {
   const notes=local?.gm;
   if(!notes)return '';

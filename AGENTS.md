@@ -31,9 +31,12 @@ client, so nothing here is a secret store.
 
 Location texts live in `data/places.json`, in Russian and Ukrainian alike. Public
 text (`lore`, `description`, `services`) describes the place in 1492 DR without
-hedging. `gm` holds what only the GM reads: `facts` (sourced, with the year),
-`assumed` (what was assumed for 1492) and `hooks` (invented). Never present an
-assumption or an invented hook as a source fact. `secretAliases` are search
+hedging. `gm` holds what only the GM reads: `facts` (what is known, with the year)
+and `now` (how the place stands in 1492). Careful, plausible assumptions are
+allowed and are written as plain statements: no remarks such as "invented for
+this map" or "sources do not say". No plot hooks: the owner did not ask for
+them. What is not backed by a source is listed for editors in
+`docs/editorial/assumptions-2026-12-24.md`; tell the owner about such choices. `secretAliases` are search
 words for the GM only. After changing texts run `node tools/text-history.mjs`:
 worlds use `data/text-history.json` to replace pages that still hold an earlier
 module text and to keep texts rewritten by the GM. Rewrite in your own words;

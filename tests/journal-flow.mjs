@@ -62,7 +62,7 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   },{MAP,OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
   assert.deepEqual(refreshed,{count:1,again:0,ru:true,uk:'<p>Свій текст ведучого</p>'});report.checks.push('earlier-module-text-follows-new-version');
   // Notes that come with the module are shown to the GM on the card.
-  const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.facts?.[0] ?? place.ru.gm.hooks[0],text:place.ru.description.split('\n').pop()})));
+  const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.facts[0],text:place.ru.description.split('\n').pop()})));
   const example=guided.find(place=>place.id!==target && place.id!=='justice');
   if(example){
     await select(gm,example.id);await card.locator('.nw-gm-reference',{hasText:example.fact}).waitFor();

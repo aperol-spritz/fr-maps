@@ -6,18 +6,18 @@ import {addPlaces,addPages,emptyHistory} from '../../tools/text-history.mjs';
 import {journalOperations} from '../../tools/build-pack.mjs';
 const read=async name=>JSON.parse(await fs.readFile(new URL('../../data/'+name,import.meta.url),'utf8'));
 const place=(extra={})=>({id:'inn',en:'Inn',article:'Inn',category:'inn',x:1,y:1,period:{status:'dated',ru:'1492',uk:'1492'},
-  ru:{name:'Трактир',lore:'Вступление.',description:'Первый абзац.\n\nВторой <абзац>.',services:'Комнаты',gm:{facts:['Хозяин & сын, 1479'],assumed:['Жив в 1492'],hooks:['Пропал посыльный']}},
-  uk:{name:'Трактир',lore:'Вступ.',description:'Перший абзац.',gm:{facts:['Господар, 1479'],assumed:['Живий у 1492'],hooks:['Зник посильний']}},...extra});
+  ru:{name:'Трактир',lore:'Вступление.',description:'Первый абзац.\n\nВторой <абзац>.',services:'Комнаты',gm:{facts:['Хозяин & сын, 1479'],now:['Жив']}},
+  uk:{name:'Трактир',lore:'Вступ.',description:'Перший абзац.',gm:{facts:['Господар, 1479'],now:['Живий']}},...extra});
 
 test('a description may hold several paragraphs',()=>{
   assert.equal(composeText(place().ru,'ru'),'<p>Вступление.</p><p>Первый абзац.</p><p>Второй &lt;абзац&gt;.</p><p><strong>Услуги:</strong> Комнаты</p>');
   assert.equal(composeText({lore:'Одна\nстрока'},'ru'),'<p>Одна<br>строка</p>');
 });
-test('GM notes keep sources, assumptions and invented hooks apart',()=>{
+test('GM notes tell what is known and how the place stands now',()=>{
   const html=composeNotes(place().ru,'ru');
-  assert.equal(html,'<p><strong>По источникам</strong></p><ul><li>Хозяин &amp; сын, 1479</li></ul><p><strong>Допущения для 1492 года</strong></p><ul><li>Жив в 1492</li></ul><p><strong>Зацепки, придуманы для игры</strong></p><ul><li>Пропал посыльный</li></ul>');
-  assert.match(composeNotes(place().uk,'uk'),/Зачіпки, вигадані для гри/);
-  assert.equal(composeNotes({gm:{hooks:[]}},'ru'),'');assert.equal(composeNotes({},'ru'),'');
+  assert.equal(html,'<p><strong>Что известно</strong></p><ul><li>Хозяин &amp; сын, 1479</li></ul><p><strong>Сейчас, 1492 год</strong></p><ul><li>Жив</li></ul>');
+  assert.match(composeNotes(place().uk,'uk'),/Зараз, 1492 рік/);
+  assert.equal(composeNotes({gm:{now:[]}},'ru'),'');assert.equal(composeNotes({},'ru'),'');
 });
 test('texts are compared without markup and spacing',()=>{
   assert.equal(plainText('<p>А &amp;  Б</p>\n<p>В&nbsp;Г</p>'),'А & Б В Г');
@@ -59,4 +59,14 @@ test('every location is written in both languages alike',async()=>{
 test('sources are web links only',()=>{
   assert.equal(composeSources([{url:'https://example.org/a?b=1&c',label:'A <b>'},{url:'javascript:alert(1)',label:'x'}],'ru'),'<p><strong>Источники</strong></p><ul><li><a href="https://example.org/a?b=1&amp;c" target="_blank" rel="noopener noreferrer">A &lt;b&gt;</a></li></ul>');
   assert.equal(composeSources(undefined,'uk'),'');
+});
+
+test('GM notes are plain statements: no plot hooks and no remarks about the texts themselves',async()=>{
+  const remark=/придуман|вигадан|для этой карты|для цієї мапи|на этой карте|на цій мапі|источники (?:не|говорят)|джерела (?:не|кажуть)|по книге|за книгою|на выбор ведущего|решает ведущий|игр[аыеу] Neverwinter|гр[аиі] Neverwinter|сведени[яй] (?:идут|нет)|відомост(?:і|ей) (?:походять|немає)/i;
+  for(const item of [...await read('places.json'),...await read('underground.json')])for(const language of ['ru','uk']) {
+    const local=item[language];
+    assert.deepEqual(Object.keys(local.gm).filter(part=>!noteParts.includes(part)),[],item.id);
+    assert.ok(local.gm.facts.length,item.id);
+    for(const text of [local.lore,local.description,local.services ?? '',...local.gm.facts,...local.gm.now]){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
+  }
 });

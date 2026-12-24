@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 import {journalOperations} from '../../tools/build-pack.mjs';
 import {loreCases} from '../lore-summaries.mjs';
 
-// Player text is lore, description and services. Sources, assumptions and
-// invented hooks belong to the GM notes, which the compendium keeps secret.
+// Player text is lore, description and services. What only the GM
+// should read belongs to the GM notes, which the compendium keeps secret.
 test('player lore is developed prose, retains identities and excludes editorial instructions and later events',async()=>{
  const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url)));
  const pages=journalOperations(places).filter(row=>row.key.startsWith('!journal.pages!'));
@@ -24,7 +24,7 @@ test('player lore is developed prose, retains identities and excludes editorial 
   for(const paragraph of paragraphs)assert.ok(open.includes('<p>'+paragraph+'</p>'),place.id+' description');
   assert.ok(html.indexOf(paragraphs[0])<html.indexOf('<footer'));
   assert.equal(html.includes('<section class="secret"'),Boolean(local.gm),place.id+' GM notes');
-  assert.doesNotMatch(open,/По источникам|За джерелами|Допущения|Припущення|Зацепки|Зачіпки/,place.id+' shows GM notes openly');
+  assert.doesNotMatch(open,/Что известно|Що відомо|Сейчас, 1492 год|Зараз, 1492 рік/,place.id+' shows GM notes openly');
   assert.match(html,/<footer class="nw-journal-notes" style="font-size:0\.8em;/);
   assert.doesNotMatch(open,/<h3>|2026-\d\d-\d\d/);
  }
