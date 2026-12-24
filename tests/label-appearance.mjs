@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function labelAppearance(gm,reader,id,report,edit,save) {
   const atlas=gm.locator('.nw-atlas'),manager=gm.locator('.nw-territory-manager');
   const record=page=>page.evaluate(({ID,MAP,id})=>foundry.utils.deepClone(game.settings.get(ID,'atlasState').maps[MAP].points[id]),{ID,MAP,id});

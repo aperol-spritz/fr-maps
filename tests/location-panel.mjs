@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {login} from './foundry-helpers.mjs';
 export async function locationPanel(page,report,server,screenshots){
- const ID='neverwinter-atlas',map='modules/neverwinter-atlas/assets/neverwinter.webp';
+ const ID='gem-maps',map='modules/gem-maps/assets/neverwinter.webp';
  const original=await page.evaluate(ID=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),ID);
  const players=await page.evaluate(async()=>{const users=await User.createDocuments([{name:'Panel Reader',role:CONST.USER_ROLES.PLAYER},{name:'Panel Excluded',role:CONST.USER_ROLES.PLAYER}]);return users.map(u=>u.id);});
  const atlas=page.locator('.nw-atlas'),settings=page.locator('.nw-settings');let readerContext,blockedContext;
@@ -30,15 +30,15 @@ export async function locationPanel(page,report,server,screenshots){
   // Double click from a collapsed card, before a single click can move the row.
   await atlas.locator('.nw-viewport').dispatchEvent('contextmenu',{bubbles:true,cancelable:true});assert.equal(await card.isVisible(),false);
   await atlas.locator('input[type=search]').fill('Hall of Justice');await atlas.locator('nav [data-list-place=justice]').dblclick();
-  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.documentName==='JournalEntry'&&a.pageId===a.document.pages.find(p=>p.getFlag('neverwinter-atlas','key')==='justice')?.id));
+  await page.waitForFunction(()=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.documentName==='JournalEntry'&&a.pageId===a.document.pages.find(p=>p.getFlag('gem-maps','key')==='justice')?.id));
   await closeJournals();await select('castle');
-  await page.evaluate(async({ID,map})=>{const {patchPoint}=await import('/modules/neverwinter-atlas/state.mjs');const source=(await(await fetch('/modules/neverwinter-atlas/data/places.json')).json()).find(p=>p.id==='castle');await patchPoint(source,map,{ownership:{default:2}});},{ID,map});
+  await page.evaluate(async({ID,map})=>{const {patchPoint}=await import('/modules/gem-maps/state.mjs');const source=(await(await fetch('/modules/gem-maps/data/places.json')).json()).find(p=>p.id==='castle');await patchPoint(source,map,{ownership:{default:2}});},{ID,map});
   const eye=card.locator('.nw-card-access');
   for(const [level,color]of [[3,'owner'],[0,'none'],[2,'view']]){await eye.click({button:'right'});await page.waitForFunction(({ID,map,level})=>game.settings.get(ID,'atlasState').maps[map].points.castle.ownership.default===level,{ID,map,level});assert.equal(await eye.getAttribute('data-access'),color);assert.equal(await atlas.locator('.nw-pin[data-place=castle] .nw-access-icon').getAttribute('data-access'),color);}
   assert.equal(await eye.evaluate(el=>el.classList.contains('fa-eye-slash')),false);
   await eye.dblclick();assert.equal(await settings.locator('[data-user=default]').inputValue(),'2');await settings.locator(`[data-user="${players[1]}"]`).selectOption('0');await settings.locator('[type=submit]').click();await settings.waitFor({state:'detached'});assert.equal(await eye.getAttribute('data-access'),'partial');
   // Check the published reader, marker and loss of access in independent clients.
-  await page.evaluate(async({ID,map})=>{const {updateMap}=await import('/modules/neverwinter-atlas/state.mjs');await updateMap(map,value=>{value.ownership={default:2};});},{ID,map});
+  await page.evaluate(async({ID,map})=>{const {updateMap}=await import('/modules/gem-maps/state.mjs');await updateMap(map,value=>{value.ownership={default:2};});},{ID,map});
   readerContext=await page.context().browser().newContext({viewport:{width:1440,height:1000}});await readerContext.addInitScript(()=>localStorage.setItem('core.tourProgress',JSON.stringify({core:{welcome:3}})));const reader=await readerContext.newPage();await login(reader,server,{user:'Panel Reader',gm:false});
   blockedContext=await page.context().browser().newContext({viewport:{width:1440,height:1000}});await blockedContext.addInitScript(()=>localStorage.setItem('core.tourProgress',JSON.stringify({core:{welcome:3}})));const excluded=await blockedContext.newPage();await login(excluded,server,{user:'Panel Excluded',gm:false});
   for(const [client,expected]of [[reader,2],[excluded,0]]){

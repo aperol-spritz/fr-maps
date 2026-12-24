@@ -10,7 +10,7 @@ const built=JSON.parse(await fs.readFile(new URL('../../gem/build/latest.json',i
 const env=await environment();
 const sourcePath=new URL('../',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1');
 const sourceBefore=await packSnapshot(sourcePath,env.app);
-const server=await startServer(env,built,['neverwinter-atlas']);
+const server=await startServer(env,built,['gem-maps']);
 let browser;
 let page;
 const report={foundry:env.foundryVersion,status:'failed',checks:[]};
@@ -28,11 +28,11 @@ try {
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>route.request().url().startsWith(server.baseURL)||!/^https?:/.test(route.request().url())?route.continue():route.abort());
   await login(page,server);
-  await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'neverwinter-atlas':true}));
+  await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'gem-maps':true}));
   await page.reload();
-  await page.waitForFunction(()=>game.ready && game.modules.get('neverwinter-atlas')?.active);
+  await page.waitForFunction(()=>game.ready && game.modules.get('gem-maps')?.active);
   await guard(page,server);
-  assert.deepEqual(await page.evaluate(()=>game.modules.filter(m=>m.active).map(m=>m.id)),['neverwinter-atlas']);
+  assert.deepEqual(await page.evaluate(()=>game.modules.filter(m=>m.active).map(m=>m.id)),['gem-maps']);
   await page.locator('[data-tab="journal"][data-action], #sidebar-tabs [data-tab="journal"],button[data-tab="journal"]').first().click();
   await page.locator('body').click({position:{x:500,y:20}});
   await page.keyboard.press('KeyM');
@@ -86,8 +86,8 @@ try {
   await atlas.waitFor();
   assert.ok((await atlas.boundingBox()).y+(await atlas.boundingBox()).height<=960,'Restored window stays fully inside a smaller screen');
   const docs=await page.evaluate(async()=>{
-    const journals=await game.packs.get('neverwinter-atlas.city').getDocuments();
-    return journals.map(j=>({language:j.getFlag('neverwinter-atlas','language'),pages:j.pages.map(p=>({id:p.id,name:p.name,key:p.getFlag('neverwinter-atlas','key'),content:p.text.content}))}));
+    const journals=await game.packs.get('gem-maps.city').getDocuments();
+    return journals.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({id:p.id,name:p.name,key:p.getFlag('gem-maps','key'),content:p.text.content}))}));
   });
   for(const journal of docs) {
     assert.equal(journal.pages.length,66);
@@ -121,7 +121,7 @@ try {
     }
   }
   report.content={expected:{languages:['ru','uk'],pagesPerLanguage:66,pins:54},actual:{languages:docs.map(j=>j.language).sort(),pageCounts:docs.map(j=>j.pages.length),pins:await atlas.locator('.nw-pin').count()}};
-  report.hotkey={expected:'KeyM',actual:await page.evaluate(()=>game.keybindings.get('neverwinter-atlas','openAtlas')[0].key)};
+  report.hotkey={expected:'KeyM',actual:await page.evaluate(()=>game.keybindings.get('gem-maps','openAtlas')[0].key)};
   assert.equal(report.hotkey.actual,report.hotkey.expected);
   report.checks.push('66-pages-per-language','journal-source-links','journal-related-uuid-links','journal-period-labels');
   const newSearch=atlas.locator('input[type=search]');
@@ -167,7 +167,7 @@ try {
   assert.match(paper,/parchment\.png/);
   await page.evaluate(async()=>{
     const image=new Image();
-    image.src='/modules/neverwinter-atlas/assets/parchment.png';
+    image.src='/modules/gem-maps/assets/parchment.png';
     await image.decode();
     if(image.naturalWidth!==1536 || image.naturalHeight!==1024) throw Error('Wrong parchment asset');
   });
@@ -366,13 +366,13 @@ try {
   await editor.locator('[type=submit]').click();
   await editor.waitFor({state:'detached'});
   await page.waitForFunction(()=>document.querySelectorAll('.nw-custom').length===1);
-  const created=await page.evaluate(()=>game.journal.find(j=>j.getFlag('neverwinter-atlas','point'))?.toObject());
+  const created=await page.evaluate(()=>game.journal.find(j=>j.getFlag('gem-maps','point'))?.toObject());
   assert.equal(created.name,"Лавка Миры (Mira's Shop)");
   assert.equal(created.ownership.default,0);
-  assert.equal(created.flags['neverwinter-atlas'].point.category,'shop');
-  assert.equal(created.flags['neverwinter-atlas'].point.district,'blacklake-district');
-  assert.ok(Math.abs(created.flags['neverwinter-atlas'].point.x-expectedPoint.x)<.2);
-  assert.ok(Math.abs(created.flags['neverwinter-atlas'].point.y-expectedPoint.y)<.2);
+  assert.equal(created.flags['gem-maps'].point.category,'shop');
+  assert.equal(created.flags['gem-maps'].point.district,'blacklake-district');
+  assert.ok(Math.abs(created.flags['gem-maps'].point.x-expectedPoint.x)<.2);
+  assert.ok(Math.abs(created.flags['gem-maps'].point.y-expectedPoint.y)<.2);
   assert.match(created.pages[0].text.content,/Ключ у Миры/);
   await atlas.locator('.nw-custom').click();
   assert.equal(await atlas.locator('h3').innerText(),"Лавка Миры (Mira's Shop)");
@@ -404,7 +404,7 @@ try {
   await atlas.locator('[data-delete]').click();
   await page.locator('[data-action=yes]').click();
   await page.waitForFunction(()=>document.querySelectorAll('.nw-custom').length===0);
-  assert.equal(await page.evaluate(()=>game.journal.some(j=>j.getFlag('neverwinter-atlas','point'))),false);
+  assert.equal(await page.evaluate(()=>game.journal.some(j=>j.getFlag('gem-maps','point'))),false);
   report.checks.push('custom-point-delete');
   assert.deepEqual(errors,[]);
   report.status='passed';

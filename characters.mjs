@@ -35,6 +35,7 @@ export function registerCharacters(){
 export function characterTools(map,onPlace,onLocate){
   const actors=game.actors.filter(a=>a.type==='character'&&(game.user.isGM || owner(a)));
   const ui=formDialog('Персонажи на карте','<label>Поиск персонажа<input type="search" name="characterSearch" placeholder="Имя персонажа"></label><label>Персонаж<select name="actorId" required></select></label><small>Щелчок по маркеру открывает лист персонажа с его обычными правами Foundry.</small><section data-character-list></section>',async form=>{onPlace(form.elements.actorId.value);},{gmOnly:false});
+  const hint=document.createElement('small');hint.dataset.characterHint='';ui.form.elements.actorId.closest('label').after(hint);
   const refresh=()=>{
     const query=ui.form.elements.characterSearch.value.trim().toLocaleLowerCase();
     const online=new Set(game.users.filter(user=>!user.isGM && user.active).map(user=>user.character?.id));
@@ -42,11 +43,12 @@ export function characterTools(map,onPlace,onLocate){
     const shown=query?sorted:sorted.slice(0,3);
     ui.form.elements.actorId.replaceChildren(...shown.map(actor=>new Option(actor.name,actor.id)));
     ui.form.querySelector('[type=submit]').disabled=!shown.length || !allowedPlace(map);
+    hint.textContent=shown.length?'':query?'Персонаж не найден':actors.length?'Здесь показаны персонажи игроков онлайн. Остальных найдите по имени.':'Нет доступных персонажей';hint.hidden=Boolean(shown.length);
   };
   ui.form.elements.characterSearch.oninput=refresh;refresh();
   ui.form.querySelector('[type=submit]').textContent='Поставить на карту';
   if(game.user.isGM){
-    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=Boolean(mapState(map).allowCharacters);check.dataset.allowCharacters='';
+    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=Boolean(mapState(map).allowCharacters);check.dataset.allowCharacters='';label.className='nw-check';
     label.append(check,document.createTextNode('Игроки могут размещать своих персонажей'));ui.form.querySelector('[data-character-list]').before(label);
     check.onchange=()=>updateMap(map,current=>{current.allowCharacters=check.checked;}).catch(error=>globalThis.ui.notifications.error(tr(error.message)));
   }

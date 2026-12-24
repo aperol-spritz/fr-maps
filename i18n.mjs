@@ -1,7 +1,10 @@
-const response=await fetch(foundry.utils.getRoute('modules/neverwinter-atlas/lang/uk-ui.json'));
-if(!response.ok)throw Error('Atlas UI dictionary '+response.status);
-const dictionary=await response.json();
-export const uiLanguage=()=>{try{return game.settings.get('neverwinter-atlas','language');}catch{return 'ru';}};
+import {ID,ROOT} from './id.mjs';
+// A missing dictionary leaves the Ukrainian UI in Russian instead of disabling the module.
+const dictionary=await fetch(foundry.utils.getRoute(ROOT+'lang/uk-ui.json')).then(response=>{
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return response.json();
+}).catch(error=>{console.error(ID,'uk-ui.json',error);return {};});
+export const uiLanguage=()=>{try{return game.settings.get(ID,'language');}catch{return 'ru';}};
 export function tr(text,language=uiLanguage()){
   if(language!=='uk' || typeof text!=='string')return text;
   const key=text.trim();let translated=dictionary[key];
@@ -34,8 +37,9 @@ export function watchUI(root,getLanguage=uiLanguage){
   if(watched.has(root))return watched.get(root);
   let pending=false;const apply=()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;if(root.isConnected)translateUI(root,getLanguage());});};
   const observer=new MutationObserver(apply);observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
-  const hook=Hooks.on('updateSetting',setting=>{if(setting.key==='neverwinter-atlas.language')apply();});
-  const stop=()=>{observer.disconnect();Hooks.off('updateSetting',hook);watched.delete(root);};watched.set(root,stop);root.addEventListener('close',stop,{once:true});apply();return stop;
+  // The language is a client setting: Foundry reports it through this hook only.
+  const hook=Hooks.on('clientSettingChanged',key=>{if(key===ID+'.language')apply();});
+  const stop=()=>{observer.disconnect();Hooks.off('clientSettingChanged',hook);watched.delete(root);};watched.set(root,stop);root.addEventListener('close',stop,{once:true});apply();return stop;
 }
 export function confirmUI(options){
   const body=document.createElement('div');body.innerHTML=options.content ?? '';translateUI(body);

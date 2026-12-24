@@ -1,3 +1,4 @@
+import {ID} from './id.mjs';
 import {groupedPlaces} from './list-groups.mjs';
 import {unrollAtlas} from './unroll.mjs';
 import {layerIds,currentLayer,layerMap,layerName,pendingMap} from './layers.mjs';
@@ -11,8 +12,8 @@ import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
-import {canEditLocation} from './state.mjs';
-const ID='neverwinter-atlas';
+import {canEditLocation,primaryGM} from './state.mjs';
+import {migrateClient,migrateWorld} from './migration.mjs';
 const root=foundry.utils.getRoute('modules/'+ID);
 const labels={
   ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию и его журнал?',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
@@ -29,8 +30,9 @@ Object.assign(labels.ru,{back:'Назад',related:'Связанные лока�
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
-let atlas,loading;
+let atlas,loading,migrated=Promise.resolve();
 async function openAtlas() {
+  await migrated;
   if(!canViewMap()){const fallback=layerIds.find(id=>canViewMap(layerMap(id)));if(!fallback)return;await game.settings.set(ID,'activeLayer',fallback);}
   if(atlas?.isConnected){if(atlas.open){atlas.focus();return;}await new Promise(resolve=>atlas.addEventListener('close',resolve,{once:true}));}
   if(loading) return loading;
@@ -423,7 +425,12 @@ async function createAtlas() {
   find('[data-settings]').onclick=()=>mapSettings(baseMap,()=>places().filter(place=>(place.keepMarker || !(place.area || place.territoryOnly || place.shape?.points?.length>=3)) && (place.isCustom || baseMap===bundledMap) && Number.isFinite(place.x) && Number.isFinite(place.y))).catch(error=>ui.notifications.error(tr(error.message)));
   characterButton.onclick=()=>characterTools(baseMap,actorId=>{stopDrawing();measure.stop();regions.stop();placing=false;placingCharacter=null;placingCharacter=actorId;viewport.classList.add('nw-placing');find('footer small').textContent=language==='uk'?'Клацніть на мапі, щоб поставити персонажа':'Щёлкните по карте, чтобы поставить персонажа';},record=>{map.centerOn(record.x,record.y);const token=stage.querySelector('[data-character="'+record.actorId+'"]');token?.focus({preventScroll:true});token?.animate([{outline:'4px solid #248fc7'},{outline:'0px solid transparent'}],{duration:1500});});
   find('[data-add]').onclick=()=>{stopDrawing();measure.stop();regions.stop();placing=!placing;render();};
-  find('[data-territories]').onclick=()=>{if(game.user.isGM)showFloatingDialog(manager);};
+  find('[data-territories]').onclick=()=>{
+    if(!game.user.isGM)return;
+    // Keep the toolbar reachable: open under the header, unless already moved.
+    if(!manager.dataset.floatingReady){const header=el.querySelector('header').getBoundingClientRect();manager.style.top=Math.max(0,Math.min(window.innerHeight-200,header.bottom+4))+'px';manager.style.left=Math.max(10,Math.min(window.innerWidth,header.right)-450)+'px';}
+    showFloatingDialog(manager);
+  };
   find('[data-new-region]').onclick=()=>regions.create();
   find('[data-outline-selected]').onclick=()=>{const place=places().find(p=>p.id===selectedId);if(place)regions.start(place);};
   find('[data-show-regions]').onchange=render;
@@ -441,14 +448,28 @@ async function createAtlas() {
     event.stopPropagation();
     if((event.ctrlKey || event.metaKey) && (event.code==='KeyZ' || event.key.toLowerCase()==='z') && !event.target.closest('input,textarea,select,[contenteditable=true]')) {
       event.preventDefault();
-      if(regions.active()) regions.undo();else actions.undo(undefined,game.user.isGM?stopDrawing.undoExisting:undefined).catch(error=>ui.notifications.error(tr(error.message)));
+      if(regions.active()) regions.undo();else actions.undo().catch(error=>ui.notifications.error(tr(error.message)));
     }
     if(event.key==='Escape') {
       event.preventDefault();
       if(regions.active())regions.stop();else if(measure.active())measure.stop();else if(stopDrawing.active?.())stopDrawing();else if(placing || placingCharacter) {placing=false;placingCharacter=null;render();} else el.close();
     }
   };
-  const hooks=['updateActor','deleteActor','createActor','createJournalEntry','updateJournalEntry','deleteJournalEntry','createJournalEntryPage','updateJournalEntryPage','deleteJournalEntryPage','updateSetting'].map(hook=>[hook,Hooks.on(hook,()=>{if(el.isConnected) render();})]);
+  // Rebuilding every pin is expensive: react only to documents shown on the map
+  // and merge bursts of changes into one redraw.
+  let redraw;
+  const refresh=()=>{redraw ??= setTimeout(()=>{redraw=null;if(el.isConnected)render();},0);};
+  const onMap=actor=>Boolean(mapState(baseMap).characters?.[actor.id]);
+  const isPoint=journal=>Boolean(journal?.getFlag(ID,'point'));
+  // The very first save creates the setting; later saves update it.
+  const watched={
+    createSetting:setting=>setting.key.startsWith(ID+'.'),updateSetting:setting=>setting.key.startsWith(ID+'.'),
+    updateActor:(actor,changes)=>onMap(actor) && ['name','img','prototypeToken','ownership'].some(key=>key in changes),
+    createActor:onMap,deleteActor:onMap,
+    createJournalEntry:isPoint,updateJournalEntry:isPoint,deleteJournalEntry:isPoint
+  };
+  for(const action of ['create','update','delete'])watched[action+'JournalEntryPage']=page=>isPoint(page.parent);
+  const hooks=Object.entries(watched).map(([hook,relevant])=>[hook,Hooks.on(hook,(...args)=>{if(relevant(...args))refresh();})]);
   render();document.body.append(el);watchUI(el,()=>language);atlas=el;el.show();
   const cleanupWindow=configureWindow(el,game.settings.get(ID,'window'),rect=>{
     game.settings.set(ID,'window',rect).catch(error=>ui.notifications.error(tr(error.message)));
@@ -467,7 +488,7 @@ async function createAtlas() {
     find('[data-draw]').addEventListener('click',()=>{measure.stop();regions.stop();placing=false;placingCharacter=null;render();});
   }
   el.onclose=()=>{
-    clearTimeout(listClickTimer);
+    clearTimeout(listClickTimer);clearTimeout(redraw);
     (layerId==='city'?game.settings.set(ID,'view',map.snapshot()):game.settings.set(ID,'layerViews',{...game.settings.get(ID,'layerViews'),[layerId]:map.snapshot()})).catch(error=>ui.notifications.error(tr(error.message)));
     game.settings.set(ID,'periodFilter',periodFilter.value).catch(error=>ui.notifications.error(tr(error.message)));
     stopDrawing();regions.stop();measure.destroy();manager.close();manager.remove();map.destroy();cleanupWindow();
@@ -478,6 +499,7 @@ async function createAtlas() {
   unrollAtlas(el);
 }
 Hooks.once('init',()=>{
+  migrateClient();
   registerState();
   registerCharacters();
   for(const [key,type,value] of [['activeLayer',String,'city'],['layerViews',Object,{}],['language',String,'ru'],['design',String,'classic'],['window',Object,{}],['view',Object,{}],['sidebarCollapsed',Boolean,false],['rulerPreferences',Object,{}]]) {
@@ -502,6 +524,11 @@ Hooks.once('init',()=>{
   for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта канализаций, тоннелей и пещер']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
+Hooks.once('ready',()=>{
+  migrated=migrateWorld(primaryGM()?.id===game.user.id).then(copied=>{
+    if(copied)ui.notifications.info(tr('GEM — Maps: данные карты перенесены из прежней версии модуля.'));
+  }).catch(error=>{console.error(ID,error);ui.notifications.error('GEM — Maps: '+error.message);});
+});
 const journalRoots=new Set();
 function launchButton(element) {
   element.querySelector('.nw-launch')?.remove();
@@ -513,7 +540,8 @@ function launchButton(element) {
   (element.querySelector('.directory-header') || element).prepend(button);
 }
 Hooks.on('renderJournalDirectory',(app,element)=>{journalRoots.add(element);launchButton(element);});
-for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry','updateSetting']) Hooks.on(hook,()=>{
+for(const hook of ['createSetting','updateSetting']) Hooks.on(hook,setting=>{
+  if(!setting.key.startsWith(ID+'.'))return;
   for(const element of journalRoots) {
     if(element.isConnected) launchButton(element);else journalRoots.delete(element);
   }

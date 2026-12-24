@@ -37,7 +37,7 @@ export async function publish({api,tag,sha,manifestBytes,zipBytes,token='',fetch
   if(await api.tagSHA(tag)!==sha)throw Error('Remote tag moved or differs from build commit');
   // No setting changes: an unavailable admin-only probe remains UNKNOWN.
   try{const setting=await api.request('/immutable-releases');console.log('Immutable releases enabled:',setting.enabled);}catch(error){if(![401,403,404].includes(error.status))throw error;warn('::warning::Immutable-release setting is not readable. Assets will never be overwritten.');}
-  const marker=`<!-- neverwinter-atlas release automation ${tag} ${sha} -->`;
+  const marker=`<!-- gem-maps release automation ${tag} ${sha} -->`;
   let release=await api.request('/releases/tags/'+tag,{optional404:true});
   if(!release){
     const notes=await api.request('/releases/generate-notes',{method:'POST',json:{tag_name:tag,target_commitish:sha}});

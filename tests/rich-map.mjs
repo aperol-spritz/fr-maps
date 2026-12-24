@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function richMap(gm,reader,blocked,fixture,report){
   const atlas=gm.locator('.nw-atlas'),player=reader.locator('.nw-atlas'),settings=gm.locator('.nw-settings'),editor=reader.locator('.nw-settings');
   const original=await gm.evaluate(({ID,MAP})=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),{ID,MAP});

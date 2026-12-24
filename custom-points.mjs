@@ -1,4 +1,4 @@
-const ID='neverwinter-atlas';
+import {ID} from './id.mjs';
 import {mapState,patchPoint} from './state.mjs';
 import {showFloatingDialog} from './window.mjs';
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

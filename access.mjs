@@ -95,7 +95,7 @@ export async function pointSettings(place,map) {
     if(!file) return;
     upload=(async()=>{
       if(!/\.(jpe?g|png|gif|webp)$/i.test(file.name)) throw Error('Неподдерживаемый формат изображения');
-      const folder='worlds/'+game.world.id+'/neverwinter-icons';
+      const folder='worlds/'+game.world.id+'/'+ID+'-icons';
       try {await Picker.createDirectory('data',folder,{notify:false});} catch(error) {
         await Picker.browse('data',folder);
       }

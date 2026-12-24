@@ -1,7 +1,8 @@
-import {layerMap,currentLayer,knownMap} from './layers.mjs';
+import {ID} from './id.mjs';
+import {layerMap,currentLayer,knownMap,CITY_MAP} from './layers.mjs';
 import {defaultMaps} from './defaults.mjs';
-export const ID='neverwinter-atlas';
-export const BUNDLED_MAP='modules/'+ID+'/assets/neverwinter.webp';
+export {ID};
+export const BUNDLED_MAP=CITY_MAP;
 export const mapPath=(layer=currentLayer())=>layerMap(layer);
 export const copy=value=>foundry.utils.deepClone(value);
 export const state=()=>game.settings.get(ID,'atlasState');

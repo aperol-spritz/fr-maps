@@ -9,9 +9,9 @@ export async function playerProse(page,report,screenshots){
  for(const language of ['ru','uk']){
   await page.evaluate(async language=>{
    for(const app of foundry.applications.instances.values())if(app.document?.documentName==='JournalEntry')await app.close();
-   const books=await game.packs.get('neverwinter-atlas.city').getDocuments();
-   const book=books.find(b=>b.getFlag('neverwinter-atlas','language')===language);
-   const lake=book.pages.find(p=>p.getFlag('neverwinter-atlas','key')==='lake');
+   const books=await game.packs.get('gem-maps.city').getDocuments();
+   const book=books.find(b=>b.getFlag('gem-maps','language')===language);
+   const lake=book.pages.find(p=>p.getFlag('gem-maps','key')==='lake');
    await book.sheet.render({force:true,pageId:lake.id,mode:1});
   },language);
   const footer=page.locator('.journal-entry .nw-journal-notes:visible').first();await footer.waitFor();

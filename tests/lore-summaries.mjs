@@ -19,8 +19,8 @@ export async function loreSummaries(page,report){
   const atlas=page.locator('.nw-atlas');await atlas.waitFor();
   assert.equal(await atlas.locator('[data-period-filter]').isVisible(),false);
   const stored=await page.evaluate(async()=>{
-    const journals=await game.packs.get('neverwinter-atlas.city').getDocuments();
-    return journals.map(j=>({language:j.getFlag('neverwinter-atlas','language'),pages:j.pages.contents.map(p=>({key:p.getFlag('neverwinter-atlas','key'),id:p.id,html:p.text.content}))}));
+    const journals=await game.packs.get('gem-maps.city').getDocuments();
+    return journals.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.contents.map(p=>({key:p.getFlag('gem-maps','key'),id:p.id,html:p.text.content}))}));
   });
   assert.deepEqual(stored.map(j=>j.language).sort(),['ru','uk']);
   for(const journal of stored){
@@ -63,7 +63,7 @@ export async function loreSummaries(page,report){
   assert.equal(await settings.locator('[name=characterSearch]').count(),1);
   assert.equal(await settings.locator('[name=actorId] option').count(),0);
   await settings.locator('[data-cancel]').click();
-  const actor=await page.evaluate(async()=>{const actor=await Actor.create({name:'Atlas motion test',type:'character'});const {changeCharacter}=await import('/modules/neverwinter-atlas/characters.mjs');await changeCharacter('modules/neverwinter-atlas/assets/neverwinter.webp','place',actor.id,50,50);return actor.id;});
+  const actor=await page.evaluate(async()=>{const actor=await Actor.create({name:'Atlas motion test',type:'character'});const {changeCharacter}=await import('/modules/gem-maps/characters.mjs');await changeCharacter('modules/gem-maps/assets/neverwinter.webp','place',actor.id,50,50);return actor.id;});
   await atlas.locator('[data-characters]').click();await settings.locator('[name=characterSearch]').fill('Atlas motion');
   assert.equal(await settings.locator('[name=actorId] option').count(),1);assert.equal(await settings.locator('[name=actorId]').inputValue(),actor);
   await settings.locator('[data-cancel]').click();
@@ -75,7 +75,7 @@ export async function loreSummaries(page,report){
   const start=await token.boundingBox();
   await page.mouse.move(start.x+start.width/2,start.y+start.height/2);await page.mouse.down();
   for(let i=1;i<=8;i++){await page.mouse.move(start.x+start.width/2+i*5,start.y+start.height/2+i*3);const r=await token.boundingBox();assert.ok(Math.abs(r.x-start.x-i*5)<2 && Math.abs(r.y-start.y-i*3)<2,'Marker follows pointer without easing lag');}
-  await page.mouse.up();await page.evaluate(async id=>{const {changeCharacter}=await import('/modules/neverwinter-atlas/characters.mjs');await changeCharacter('modules/neverwinter-atlas/assets/neverwinter.webp','remove',id);await game.actors.get(id).delete();},actor);
+  await page.mouse.up();await page.evaluate(async id=>{const {changeCharacter}=await import('/modules/gem-maps/characters.mjs');await changeCharacter('modules/gem-maps/assets/neverwinter.webp','remove',id);await game.actors.get(id).delete();},actor);
   report.checks.push('character-search-finds-offline-world-actor','character-drag-tracks-every-pointer-step');
   report.checks.push('vertical-sidebar-toggle','hidden-header-title','character-search-and-empty-online-default');
   await atlas.locator('[data-close]').click();

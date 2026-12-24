@@ -31,7 +31,7 @@ export async function skyholdLore(page,report){
   await atlas.locator('[data-open-journal]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(e=>e.innerText.includes('Фортеця Черепа')&&e.innerText.includes('загороджень, обернених до болота')));
   const actual=await page.evaluate(async()=>{
-    const docs=await game.packs.get('neverwinter-atlas.city').getDocuments();return docs.map(j=>({language:j.getFlag('neverwinter-atlas','language'),pages:j.pages.map(p=>({key:p.getFlag('neverwinter-atlas','key'),html:p.text.content}))}));
+    const docs=await game.packs.get('gem-maps.city').getDocuments();return docs.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content}))}));
   });
   for(const journal of actual){assert.equal(journal.pages.length,66);for(const item of skyholdCases)assert.match(journal.pages.find(p=>p.key===item.id).html,item.fact[journal.language]);}
   await page.evaluate(async()=>{for(const a of foundry.applications.instances.values())if(a.document?.documentName==='JournalEntry')await a.close();});

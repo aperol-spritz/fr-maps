@@ -25,7 +25,7 @@ export async function streetLore(page,report){
   await atlas.locator('[data-open-journal]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(e=>e.innerText.includes('Вулиця Коріол')&&e.innerText.includes('на схід від вулиці Дікіна')));
   const pages=await page.evaluate(async()=>{
-    const journals=await game.packs.get('neverwinter-atlas.city').getDocuments();return journals.map(j=>({language:j.getFlag('neverwinter-atlas','language'),pages:j.pages.map(p=>({key:p.getFlag('neverwinter-atlas','key'),html:p.text.content}))}));
+    const journals=await game.packs.get('gem-maps.city').getDocuments();return journals.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content}))}));
   });
   for(const j of pages){assert.equal(j.pages.length,66);for(const item of streetCases)assert.match(j.pages.find(p=>p.key===item.id).html,item.fact[j.language]);}
   await page.evaluate(async()=>{for(const a of foundry.applications.instances.values())if(a.document?.documentName==='JournalEntry')await a.close();});

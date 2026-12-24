@@ -16,9 +16,9 @@ try{
   try{
     await db.open();let found=false;
     for await(const [,record]of db.iterator()){
-      if(record.key!=='neverwinter-atlas.atlasState' || record.user)continue;
+      if(record.key!=='gem-maps.atlasState' || record.user)continue;
       const state=typeof record.value==='string'?JSON.parse(record.value):record.value;
-      const map='modules/neverwinter-atlas/assets/neverwinter.webp',regions=[];
+      const map='modules/gem-maps/assets/neverwinter.webp',regions=[];
       for(const [id,p]of Object.entries(state.maps?.[map]?.points ?? {})){
         if(!p.shape?.points?.length)continue;
         assert.ok(p.shape.points.length>=3 && p.shape.points.every(p=>p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=100)));

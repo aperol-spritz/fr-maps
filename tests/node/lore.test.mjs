@@ -17,7 +17,7 @@ test('player lore is developed prose, retains identities and excludes editorial 
   assert.doesNotMatch(prose,/реконструкц|сохраняем|допускаем|принимаем|ведущий|ведучий|MMORPG|\bMMO\b|Вики |Вікі |не (?:установлен|встановлен|подтвержд|підтвердж)|2026-\d\d-\d\d/iu);
   assert.doesNotMatch(prose,/\b(?:149[3-9]|15\d\d)\b/,place.id+' contains a later event');
   const journalId=createHash('sha256').update(language).digest('hex').slice(0,16);
-  const compiled=pages.find(row=>row.key.startsWith('!journal.pages!'+journalId+'.')&&row.value.flags['neverwinter-atlas'].key===place.id);
+  const compiled=pages.find(row=>row.key.startsWith('!journal.pages!'+journalId+'.')&&row.value.flags['gem-maps'].key===place.id);
   assert.ok(compiled?.value.text.content.includes(local.description));
   const html=compiled.value.text.content;
   assert.ok(html.indexOf(local.description)<html.indexOf('<footer'));
@@ -39,7 +39,7 @@ test('every city location has a short summary in each language and a stable comp
     const summary=place[language].lore;
     assert.ok(summary.trim().split(/\s+/u).length>=10,place.id+' needs actual lore');
     assert.ok(summary.trim().split(/\s+/u).length<=110,place.id+' should remain a short summary');
-    assert.equal(rows.filter(r=>r.value.flags['neverwinter-atlas'].key===place.id).length,2);
+    assert.equal(rows.filter(r=>r.value.flags['gem-maps'].key===place.id).length,2);
   }
   for(const item of loreCases){
     const p=places.find(p=>p.id===item.id);assert.equal(p.period.status==='historical',item.historical);assert.equal(p.position.status,'overview');

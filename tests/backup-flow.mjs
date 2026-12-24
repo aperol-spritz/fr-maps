@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function backupFlow(gm,fixture,report) {
   const atlas=gm.locator('.nw-atlas'),dialog=gm.locator('.nw-settings');
   const original=await gm.evaluate(async({ID,MAP})=>{
@@ -61,9 +61,9 @@ export async function backupFlow(gm,fixture,report) {
   assert.equal(await dialog.locator('[type=submit]').isDisabled(),true,'Missing asset must be resolved before restore');
   await dialog.locator('[data-clear-asset]').click();await gm.waitForFunction(()=>!document.querySelector('.nw-settings [type=submit]').disabled);assert.match(await dialog.locator('[data-asset-status]').innerText(),/встроенный значок/);
   await upload(missing);await gm.waitForFunction(()=>document.querySelector('[data-asset-status]')?.textContent.includes('не найдено'));
-  await dialog.locator('[data-browse-asset]').click();const picker=gm.locator('#file-picker');await picker.waitFor();await picker.locator('[name=file]').fill('modules/neverwinter-atlas/assets/neverwinter.webp');await picker.locator('[type=submit]').click();await picker.waitFor({state:'detached'});
+  await dialog.locator('[data-browse-asset]').click();const picker=gm.locator('#file-picker');await picker.waitFor();await picker.locator('[name=file]').fill('modules/gem-maps/assets/neverwinter.webp');await picker.locator('[type=submit]').click();await picker.waitFor({state:'detached'});
   await gm.waitForFunction(()=>!document.querySelector('.nw-settings [type=submit]').disabled);assert.match(await dialog.locator('[data-asset-status]').innerText(),/доступно/);
-  await dialog.locator('[type=submit]').click();await dialog.waitFor({state:'detached'});assert.equal(await gm.evaluate(({ID,MAP})=>game.settings.get(ID,'atlasState').maps[MAP].points.castle.asset,{ID,MAP}),'modules/neverwinter-atlas/assets/neverwinter.webp');
+  await dialog.locator('[type=submit]').click();await dialog.waitFor({state:'detached'});assert.equal(await gm.evaluate(({ID,MAP})=>game.settings.get(ID,'atlasState').maps[MAP].points.castle.asset,{ID,MAP}),'modules/gem-maps/assets/neverwinter.webp');
   await open();await upload(exported);await gm.waitForFunction(()=>!document.querySelector('.nw-settings [type=submit]').disabled);await dialog.locator('[name=restoreAccess]').check();await dialog.locator('[type=submit]').click();await dialog.waitFor({state:'detached'});
   assert.deepEqual(await gm.evaluate(({ID,MAP})=>game.settings.get(ID,'atlasState').maps[MAP].ownership,{ID,MAP}),exported.settings.ownership);
   assert.equal(await gm.evaluate(()=>game.journal.size),2);assert.equal(await gm.evaluate(({ID,MAP})=>game.settings.get(ID,'drawings')[MAP].length,{ID,MAP}),1);

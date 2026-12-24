@@ -1,6 +1,6 @@
 {
-  "name": "neverwinter-atlas",
-  "version": "0.20.0",
+  "name": "gem-maps",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "engines": {

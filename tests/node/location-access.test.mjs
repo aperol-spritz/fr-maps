@@ -7,7 +7,7 @@ const originalFetch=globalThis.fetch;
 globalThis.fetch=async()=>({ok:true,json:async()=>({})});
 const {cycleLocationAccess}=await import('../../access.mjs');
 globalThis.fetch=originalFetch;
-const map='modules/neverwinter-atlas/assets/neverwinter.webp';
+const map='modules/gem-maps/assets/neverwinter.webp';
 const users=[{id:'a',name:'Alice'},{id:'b',name:'Bob'},{id:'gm',name:'GM',isGM:true}];
 function fixture(ownership={default:0}){
  let value={version:7,maps:{[map]:{ownership:{default:2},points:{castle:{id:'castle',ownership,ru:{name:'Замок',lore:'Текст кампании'},uk:{name:'Замок',lore:'Текст кампанії'}}}}}};

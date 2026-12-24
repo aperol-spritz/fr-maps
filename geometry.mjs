@@ -1,3 +1,4 @@
+import {ID} from './id.mjs';
 import {confirmUI,tr} from './i18n.mjs';
 import {formDialog} from './access.mjs';
 import {showFloatingDialog} from './window.mjs';
@@ -31,7 +32,7 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
   function paint() {
     layer?.remove();handles?.remove();
     if(!place) return;
-    const preview=appearance.querySelector('output');preview.textContent=place[game.settings.get('neverwinter-atlas','language')].name+(place.omitEnglish?'':' ('+place.en+')');
+    const preview=appearance.querySelector('output');preview.textContent=place[game.settings.get(ID,'language')].name+(place.omitEnglish?'':' ('+place.en+')');
     applyLabelStyle(preview,{size:Number(presentation.querySelector('[name=regionLabelSize]').value),color:appearance.querySelector('[name=regionLabelColor]').value,background:appearance.querySelector('[name=regionLabelBackground]').value,border:appearance.querySelector('[name=regionLabelBorder]').value,backgroundOpacity:Number(appearance.querySelector('[name=regionLabelOpacity]').value)});
     if(place.area && !mapState(map).points[place.id] && !anchorTouched && points.length>=3){for(const [field,index]of [['regionLabelX',0],['regionLabelY',1]])presentation.querySelector('[name='+field+']').value=(points.reduce((sum,p)=>sum+p[index],0)/points.length).toFixed(2);}
     manager.querySelectorAll('[data-region-row]').forEach(row=>row.dataset.editing=String(row.dataset.regionRow===place.id));
@@ -102,12 +103,15 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
     for(const [field,key]of [['regionLabelColor','color'],['regionLabelBackground','background'],['regionLabelBorder','border'],['regionLabelOpacity','backgroundOpacity']])appearance.querySelector('[name='+field+']').value=label[key] ?? labelDefaults[key];
     for(const stem of ['Color','Background','Border'])appearance.querySelector('[name=regionLabel'+stem+'Hex]').value=appearance.querySelector('[name=regionLabel'+stem+']').value;
     for(const [field,value]of Object.entries({areaRu:target.ru.name,areaUk:target.uk.name,areaEn:target.en,areaCategory:target.category}))metadata.querySelector('[name='+field+']').value=value;
-    panel.querySelector('strong').textContent=target[game.settings.get('neverwinter-atlas','language')].name;panel.hidden=false;
+    panel.querySelector('strong').textContent=target[game.settings.get(ID,'language')].name;panel.hidden=false;
     stage.dataset.gesture='shape';viewport.classList.add('nw-editing-region');paint();return true;
   }
   panel.querySelector('[data-region-cancel]').onclick=stop;
   panel.querySelector('[data-region-redraw]').onclick=()=>{remember();points=[];paint();};
   panel.querySelector('[data-region-remove]').onclick=async()=>{
+    // A territory that was never saved has nothing to remove from the map.
+    if(place.area && !mapState(map).points[place.id]){stop();return;}
+    if(!await confirmUI({window:{title:'Убрать контур'},content:'<p>Убрать контур этой территории? Отменить это действие нельзя.</p>'}))return;
     try {await patchPoint(place,map,{shape:null});stop();}catch(error){ui.notifications.error(tr(error.message));}
   };
   panel.querySelector('[data-region-save]').onclick=async()=>{
@@ -125,7 +129,7 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
         const value=name=>metadata.querySelector('[name='+name+']').value.trim();
         if(!value('areaRu') || !value('areaUk') || !value('areaEn'))throw Error('Заполните названия RU, UA и English');
         if(place.category==='district' && value('areaCategory')!=='district' &&
-          (Object.values(mapState(map).points).some(p=>p.district===place.id) || game.journal.some(j=>j.getFlag('neverwinter-atlas','point')?.district===place.id)))throw Error('Сначала выберите другой район для связанных локаций');
+          (Object.values(mapState(map).points).some(p=>p.district===place.id) || game.journal.some(j=>j.getFlag(ID,'point')?.district===place.id)))throw Error('Сначала выберите другой район для связанных локаций');
         Object.assign(patch,{ru:{...place.ru,name:value('areaRu')},uk:{...place.uk,name:value('areaUk')},en:value('areaEn'),category:value('areaCategory'),
         x:points.reduce((sum,p)=>sum+p[0],0)/points.length,y:points.reduce((sum,p)=>sum+p[1],0)/points.length});
       }
@@ -155,16 +159,16 @@ export function regionEditor(el,stage,viewport,map,getMap,onMode,manager) {
 const printedScale={a:[9.75,95.62],b:[29.28125,95.62],feet:1000};
 export function ruler(el,stage,viewport,img,map,getMap,onMode) {
   const tools=el.querySelector('.nw-ruler-tools'),button=tools.querySelector('[data-ruler]'),output=tools.querySelector('[data-distance]');
-  const preferences={mode:'free',color:'#197fc0',pace:'normal',speed:300,...copy(game.settings.get('neverwinter-atlas','rulerPreferences'))};
+  const preferences={mode:'free',color:'#197fc0',pace:'normal',speed:300,...copy(game.settings.get(ID,'rulerPreferences'))};
   const mode=tools.querySelector('[name=rulerMode]');mode.value=preferences.mode;mode.prepend(mode.querySelector('[value=free]'));
   const settings=document.createElement('section');settings.className='nw-ruler-preferences';
   settings.innerHTML='<label>Цвет маршрута<span class="nw-colors"><input type="color" name="rulerColor"><input name="rulerColorHex" aria-label="Код цвета маршрута" maxlength="7"></span></label><label>Темп<select name="travelPace"><option value="slow">Медленный</option><option value="normal">Нормальный</option><option value="fast">Быстрый</option><option value="custom">Своя скорость</option></select></label><label>Скорость, фут/мин<input name="travelSpeed" type="number" min="1" max="10000"></label><small>Время пешком без остановок. Расчёт по скорости в футах за минуту.</small>';
   output.before(settings);const color=settings.querySelector('[name=rulerColor]'),hex=settings.querySelector('[name=rulerColorHex]'),pace=settings.querySelector('[name=travelPace]'),speed=settings.querySelector('[name=travelSpeed]');
   color.value=/^#[\da-f]{6}$/i.test(preferences.color)?preferences.color:'#197fc0';hex.value=color.value;pace.value=preferences.pace;speed.value=preferences.speed;
-  const persist=()=>game.settings.set('neverwinter-atlas','rulerPreferences',copy(preferences)).catch(error=>ui.notifications.error(tr(error.message)));
+  const persist=()=>game.settings.set(ID,'rulerPreferences',copy(preferences)).catch(error=>ui.notifications.error(tr(error.message)));
   button.classList.add('nw-ruler-primary');
   let active=false,layer,result,points=[],cancel,calibrating=false;
-  const language=()=>game.settings.get('neverwinter-atlas','language');
+  const language=()=>game.settings.get(ID,'language');
   const calibration=()=>mapState(map).calibration ?? (map===BUNDLED_MAP?printedScale:null);
   function scale() {const data=calibration();if(!data)return null;const dx=(data.b[0]-data.a[0])*img.naturalWidth/100,dy=(data.b[1]-data.a[1])*img.naturalHeight/100;return data.feet/Math.hypot(dx,dy);}
   function paint() {

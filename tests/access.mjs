@@ -17,10 +17,10 @@ const before=await packSnapshot(root,env.app);
 const report={scope:'access-tools-migration',status:'failed',started:new Date().toISOString(),checks:[],foundry:env.foundryVersion,inputs:{}};
 for(const name of ['atlas.mjs','access.mjs','backup.mjs','state.mjs','geometry.mjs','map-art.mjs','custom-points.mjs','atlas.css','window.mjs','history.mjs','label-style.mjs','characters.mjs','viewport.mjs','travel.mjs','i18n.mjs','lang/uk-ui.json','layers.mjs','position.mjs','assets/evernight.jpg','assets/underground-pending.svg','data/forgottenmaps-candidates.json','tests/layers-position.mjs','data/places.json','module.json','tests/access.mjs','tests/backup-flow.mjs','tests/territories.mjs','tests/territory-presentation.mjs','tests/label-appearance.mjs','tests/move-undo.mjs','tests/rich-map.mjs','data/region-default-source.json','tests/pack-snapshot.mjs'])
   report.inputs[name]=createHash('sha256').update(await fs.readFile(new URL('../'+name,import.meta.url))).digest('hex');
-const server=await startServer(env,built,['neverwinter-atlas']);
+const server=await startServer(env,built,['gem-maps']);
 let browser,gm,reader,blocked;
 const errors=[],requests=[];
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 try {
   browser=await playwright().chromium.launch({executablePath:process.env.GEM_BROWSER_EXECUTABLE,headless:true});
   async function page(){
@@ -31,8 +31,8 @@ try {
     return p;
   }
   gm=await page();await login(gm,server);
-  await gm.evaluate(()=>game.settings.set('core','moduleConfiguration',{'neverwinter-atlas':true}));
-  await gm.reload();await gm.waitForFunction(()=>game.ready && game.modules.get('neverwinter-atlas').active);await guard(gm,server);
+  await gm.evaluate(()=>game.settings.set('core','moduleConfiguration',{'gem-maps':true}));
+  await gm.reload();await gm.waitForFunction(()=>game.ready && game.modules.get('gem-maps').active);await guard(gm,server);
   const fixture=await gm.evaluate(async({ID,MAP})=>{
     const users=await User.createDocuments([{name:'Atlas Reader',role:CONST.USER_ROLES.PLAYER},{name:'Atlas Blocked',role:CONST.USER_ROLES.PLAYER}]);
     const keep=await JournalEntry.create({name:'Keep this lore',pages:[{name:'Private note',type:'text',text:{format:1,content:'<p>Keep intact</p>'}}]});
@@ -111,8 +111,8 @@ try {
   const pickerBefore=await picker.boundingBox();await picker.locator('.window-header .window-title').hover();await gm.mouse.down();
   await gm.mouse.move(pickerBefore.x+pickerBefore.width/2+45,pickerBefore.y+45,{steps:8});await gm.mouse.up();
   assert.ok(Math.abs((await picker.boundingBox()).x-pickerBefore.x)>20,'Native file picker moves');
-  await picker.locator('[name=file]').fill('modules/neverwinter-atlas/assets/neverwinter.webp');await picker.locator('[type=submit]').click();await picker.waitFor({state:'detached'});
-  assert.equal(await settings.locator('[name=asset]').inputValue(),'modules/neverwinter-atlas/assets/neverwinter.webp');
+  await picker.locator('[name=file]').fill('modules/gem-maps/assets/neverwinter.webp');await picker.locator('[type=submit]').click();await picker.waitFor({state:'detached'});
+  assert.equal(await settings.locator('[name=asset]').inputValue(),'modules/gem-maps/assets/neverwinter.webp');
   await settings.locator('[name=asset]').fill('');
   report.checks.push('movable-nonmodal-editor','native-file-picker-in-front-movable-and-selection');
   assert.equal(await settings.locator('[name=individual]').isChecked(),false);

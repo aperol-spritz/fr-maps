@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {labelAppearance} from './label-appearance.mjs';
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function territoryPresentation(gm,reader,fixture,report){
   await fs.mkdir(new URL('evidence/',import.meta.url),{recursive:true});
   const low='area-presentation-low',high='area-presentation-high',hidden='area-presentation-hidden';

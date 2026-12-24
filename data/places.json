@@ -32,7 +32,7 @@
       "ru": "Положение унаследовано от исходной сцены; независимая сверка здания на этой подложке не выполнена.",
       "uk": "Положення успадковано від вихідної сцени; незалежне звірення будівлі на цій підкладці не виконане."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/castle.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/castle.gif",
     "color": "#a94328",
     "size": 25,
     "regionLabel": {
@@ -143,7 +143,7 @@
       "ru": "Положение унаследовано от исходной сцены; независимая сверка здания на этой подложке не выполнена.",
       "uk": "Положення успадковано від вихідної сцени; незалежне звірення будівлі на цій підкладці не виконане."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/knowledge.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/knowledge.gif",
     "color": null,
     "size": null
   },
@@ -843,7 +843,7 @@
       "ru": "Обзорная область или метка: границы и положение служат ориентиром, точный адрес не подтверждён.",
       "uk": "Оглядова область або позначка: межі й положення є орієнтиром, точну адресу не підтверджено."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/chasm-rift.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/chasm-rift.gif",
     "color": null,
     "size": null,
     "regionLabel": {
@@ -887,7 +887,7 @@
       "ru": "Положение унаследовано от исходной сцены; независимая сверка здания на этой подложке не выполнена.",
       "uk": "Положення успадковано від вихідної сцени; незалежне звірення будівлі на цій підкладці не виконане."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/mask.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/mask.gif",
     "color": null,
     "size": null,
     "regionLabel": {
@@ -1090,7 +1090,7 @@
       "ru": "Положение унаследовано от исходной сцены; независимая сверка здания на этой подложке не выполнена.",
       "uk": "Положення успадковано від вихідної сцени; незалежне звірення будівлі на цій підкладці не виконане."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/beached.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/beached.gif",
     "color": "#226d68",
     "size": 25
   },
@@ -1621,7 +1621,7 @@
       "ru": "Положение унаследовано от исходной сцены; независимая сверка здания на этой подложке не выполнена.",
       "uk": "Положення успадковано від вихідної сцени; незалежне звірення будівлі на цій підкладці не виконане."
     },
-    "asset": "modules/neverwinter-atlas/assets/journals/pins/shard.gif",
+    "asset": "modules/gem-maps/assets/journals/pins/shard.gif",
     "color": null,
     "size": null,
     "regionLabel": {

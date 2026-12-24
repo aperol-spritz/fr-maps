@@ -12,7 +12,7 @@ install using the public GitHub manifest URL.
 ## Repository and one-time setup
 
 Repository: **https://github.com/aperol-spritz/gem-maps**.
-Foundry package ID: **`neverwinter-atlas`**; title: **GEM — Maps**.
+Foundry package ID: **`gem-maps`**; title: **GEM — Maps**.
 Compatibility is copied exactly from `module.json` (currently minimum `14`,
 verified `14.371`). Development/build runtime is Node **24.x**.
 
@@ -189,7 +189,7 @@ also remain ineligible for Foundry submission. Re-running the same tag keeps its
 notes and matching assets.
 
 To enable Foundry directory publication in the future, register the exact package
-ID `neverwinter-atlas`, copy the package edit page's Package Release Token, and
+ID `gem-maps`, copy the package edit page's Package Release Token, and
 add it as `FOUNDRYVTT_RELEASE_TOKEN` under GitHub Settings → Secrets and variables
 → Actions. Then explicitly review/enable the token environment, remove the
 `--github-only` flag, and restore the receipt upload step and `actions: read`

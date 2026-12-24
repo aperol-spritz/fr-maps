@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // Run against the ZIP installed in a disposable Foundry world, never a campaign.
 export async function designFlow(page,report,screenshots){
-  const ID='neverwinter-atlas',atlas=page.locator('.nw-atlas');
+  const ID='gem-maps',atlas=page.locator('.nw-atlas');
   const palette=atlas.locator('[data-design]'),menu=atlas.locator('.nw-design-tools');
   const open=async()=>{await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();};
   const selected=async value=>page.waitForFunction(value=>document.querySelector('.nw-atlas')?.dataset.design===value,value);

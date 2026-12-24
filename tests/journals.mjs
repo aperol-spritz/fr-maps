@@ -45,8 +45,8 @@ try {
   // Refuse an occupied port; never attach to another Foundry instance.
   const {createServer}=await import('node:net'),probe=createServer();
   await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(env.port,'127.0.0.1',resolve);});await new Promise(resolve=>probe.close(resolve));
-  for(const dir of ['Config',`Data/worlds/${world}`,'Data/modules/neverwinter-atlas','Data/systems'])await fs.mkdir(path.join(root,dir),{recursive:true});
-  for(const [name,bytes]of Object.entries(entries)) {const target=path.join(root,'Data/modules/neverwinter-atlas',name);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,bytes);}
+  for(const dir of ['Config',`Data/worlds/${world}`,'Data/modules/gem-maps','Data/systems'])await fs.mkdir(path.join(root,dir),{recursive:true});
+  for(const [name,bytes]of Object.entries(entries)) {const target=path.join(root,'Data/modules/gem-maps',name);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,bytes);}
   const before=await snapshot(env.system),systemCopy=path.join(root,'Data/systems/dnd5e');
   await fs.cp(env.system,systemCopy,{recursive:true,filter:f=>!['LOCK','LOG','LOG.old'].includes(path.basename(f))});
   assert.deepEqual(await snapshot(env.system),before);assert.deepEqual(await snapshot(systemCopy),before);
@@ -64,12 +64,12 @@ try {
   await page.addInitScript(()=>localStorage.setItem('core.tourProgress',JSON.stringify({core:{welcome:3}})));
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>route.request().url().startsWith(env.baseURL)||!/^https?:/.test(route.request().url())?route.continue():route.abort());
-  await login(page,server);await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'neverwinter-atlas':true}));await page.reload();
-  await page.waitForFunction(()=>game.ready&&game.modules.get('neverwinter-atlas')?.active);await guard(page,server);
+  await login(page,server);await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'gem-maps':true}));await page.reload();
+  await page.waitForFunction(()=>game.ready&&game.modules.get('gem-maps')?.active);await guard(page,server);
   const expected=journalOperations(JSON.parse(Buffer.from(entries['data/places.json']).toString()));
   async function compare() {
     const result=await page.evaluate(async()=>{
-      const pack=game.packs.get('neverwinter-atlas.city'),journals=await pack.getDocuments(),links=[];
+      const pack=game.packs.get('gem-maps.city'),journals=await pack.getDocuments(),links=[];
       for(const journal of journals)for(const page of journal.pages)for(const match of page.text.content.matchAll(/@UUID\[([^\]]+)\]/g))links.push(match[1]);
       return {worldJournals:game.journal.size,locked:pack.locked,journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
     });
@@ -81,13 +81,13 @@ try {
   }
   await compare();report.checks.push('ZIP-installed','module-enabled','no-startup-import','titles-page-order-types-rich-text-match','all-UUID-links-resolve');
   await page.locator('#sidebar-tabs [data-tab="compendium"], #sidebar-tabs [data-tab="compendiumDirectory"]').first().click();
-  const pack=page.locator('[data-pack="neverwinter-atlas.city"]');await pack.waitFor();await pack.dblclick();
+  const pack=page.locator('[data-pack="gem-maps.city"]');await pack.waitFor();await pack.dblclick();
   const first=expected.find(r=>r.key.startsWith('!journal!')).value;
   await page.locator(`[data-entry-id="${first._id}"]`).first().dblclick();
   await page.waitForFunction(id=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.id===id),first._id);
   report.checks.push('opened-from-compendium-sidebar','opened-journal-sheet');
   await playerProse(page,report,screenshots);
-  await page.evaluate(async id=>{await (await game.packs.get('neverwinter-atlas.city').getDocument(id)).sheet.render({force:true});},first._id);
+  await page.evaluate(async id=>{await (await game.packs.get('gem-maps.city').getDocument(id)).sheet.render({force:true});},first._id);
   const pinSources=JSON.parse(Buffer.from(entries['data/places.json']).toString()).filter(p=>p.asset);
   if(pinSources.length) {
     await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry img')].some(img=>img.src.includes('/assets/journals/pins/')&&img.complete&&img.naturalWidth>0));
@@ -102,37 +102,37 @@ try {
     }
     assert.equal(await page.locator('.nw-pin[data-place="castle"]').getAttribute('data-base-size'),'25');
     const areaDefaults=await page.evaluate(async()=>{
-      const {accessiblePlaces}=await import('/modules/neverwinter-atlas/state.mjs');
-      const source=await (await fetch('/modules/neverwinter-atlas/data/places.json')).json();
-      return accessiblePlaces(source,'modules/neverwinter-atlas/assets/neverwinter.webp',[]).filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color,size:p.size}));
+      const {accessiblePlaces}=await import('/modules/gem-maps/state.mjs');
+      const source=await (await fetch('/modules/gem-maps/data/places.json')).json();
+      return accessiblePlaces(source,'modules/gem-maps/assets/neverwinter.webp',[]).filter(p=>['lake','river'].includes(p.id)).map(p=>({id:p.id,x:p.x,y:p.y,color:p.color,size:p.size}));
     });
     for(const actual of areaDefaults){const source=portablePlaces.find(p=>p.id===actual.id);assert.deepEqual(actual,{id:source.id,x:source.x,y:source.y,color:source.color,size:source.size});}
     const defaults=await page.evaluate(async()=>{
-      const {mapState}=await import('/modules/neverwinter-atlas/state.mjs');
-      const {defaultMaps}=await import('/modules/neverwinter-atlas/defaults.mjs');
-      const map='modules/neverwinter-atlas/assets/neverwinter.webp',value=mapState(map);
-      const journal=(await game.packs.get('neverwinter-atlas.city').getDocuments())[0];
-      return {actual:value.calibration,expected:defaultMaps[map].calibration,pack:journal.getFlag('neverwinter-atlas','mapDefaults').find(v=>v.map===map).calibration,metadata:journal.pages.find(p=>p.getFlag('neverwinter-atlas','key')==='knowledge').getFlag('neverwinter-atlas','location').x};
+      const {mapState}=await import('/modules/gem-maps/state.mjs');
+      const {defaultMaps}=await import('/modules/gem-maps/defaults.mjs');
+      const map='modules/gem-maps/assets/neverwinter.webp',value=mapState(map);
+      const journal=(await game.packs.get('gem-maps.city').getDocuments())[0];
+      return {actual:value.calibration,expected:defaultMaps[map].calibration,pack:journal.getFlag('gem-maps','mapDefaults').find(v=>v.map===map).calibration,metadata:journal.pages.find(p=>p.getFlag('gem-maps','key')==='knowledge').getFlag('gem-maps','location').x};
     });
     assert.deepEqual(defaults.actual,defaults.expected);assert.deepEqual(defaults.pack,defaults.expected);assert.equal(defaults.metadata,portablePlaces.find(p=>p.id==='knowledge').x);
     report.checks.push('captured-five-point-coordinates','captured-pin-colors-and-sizes','bundled-calibration-and-compendium-location-metadata');
     // Existing world records without an image inherit the new bundled default;
     // an explicit empty image remains an intentional removal.
     assert.deepEqual(await page.evaluate(async source=>{
-      const {accessiblePlaces,recordFor}=await import('/modules/neverwinter-atlas/state.mjs');
-      const map='modules/neverwinter-atlas/assets/neverwinter.webp',next=foundry.utils.deepClone(game.settings.get('neverwinter-atlas','atlasState'));
+      const {accessiblePlaces,recordFor}=await import('/modules/gem-maps/state.mjs');
+      const map='modules/gem-maps/assets/neverwinter.webp',next=foundry.utils.deepClone(game.settings.get('gem-maps','atlasState'));
       const record=recordFor(source,map);delete record.asset;next.maps[map]={points:{[source.id]:record},ownership:{default:0}};
-      await game.settings.set('neverwinter-atlas','atlasState',next);
+      await game.settings.set('gem-maps','atlasState',next);
       const inherited=accessiblePlaces([source],map,[])[0].asset;
-      next.maps[map].points[source.id].asset='';next.maps[map].points[source.id].x=7;next.maps[map].points[source.id].size=42;next.maps[map].calibration={a:[0,0],b:[10,0],feet:500};await game.settings.set('neverwinter-atlas','atlasState',next);
-      const {mapState}=await import('/modules/neverwinter-atlas/state.mjs');const place=accessiblePlaces([source],map,[])[0];
+      next.maps[map].points[source.id].asset='';next.maps[map].points[source.id].x=7;next.maps[map].points[source.id].size=42;next.maps[map].calibration={a:[0,0],b:[10,0],feet:500};await game.settings.set('gem-maps','atlasState',next);
+      const {mapState}=await import('/modules/gem-maps/state.mjs');const place=accessiblePlaces([source],map,[])[0];
       return [inherited,place.asset,place.x,place.size,mapState(map).calibration.feet];
     },pinSources[0]),[pinSources[0].asset,'',7,42,500]);
     await page.locator('.nw-atlas [data-close]').click();report.checks.push('journal-GIF-renders','six-default-pin-GIFs-load','existing-record-image-default-and-explicit-removal');
   }
   for(const item of audit.media)if(item.path!=='embedded data URI')assert.equal((await page.request.get(env.baseURL+'/'+item.path)).ok(),true);
   await page.reload();await page.waitForFunction(()=>game.ready);await compare();
-  await page.evaluate(()=>game.packs.get('neverwinter-atlas.city').render(true));
+  await page.evaluate(()=>game.packs.get('gem-maps.city').render(true));
   await page.locator(`[data-entry-id="${first._id}"]`).first().waitFor();
   if(!designOnly){
     await locationPanel(page,report,server,screenshots);

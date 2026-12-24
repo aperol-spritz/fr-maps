@@ -27,7 +27,7 @@ try{
   try{
     await db.open();let found=false;
     for await(const [,record]of db.iterator()){
-      if(record.key!=='neverwinter-atlas.atlasState' || record.user)continue;
+      if(record.key!=='gem-maps.atlasState' || record.user)continue;
       const state=typeof record.value==='string'?JSON.parse(record.value):record.value;
       for(const [map,data]of Object.entries(state.maps ?? {})){
         const shape=data.points?.river?.shape;

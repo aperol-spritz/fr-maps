@@ -1,8 +1,8 @@
+import {ID} from './id.mjs';
 import {confirmUI,tr} from './i18n.mjs';
 import {movePoint,formDialog} from './access.mjs';
 import {strokes,updateStrokes,sharedStrokes,shareStroke,shareGroup,renameGroup,removeGroup,strokeKey,mapState,visibility} from './state.mjs';
 import {applyLabelStyle} from './label-style.mjs';
-const ID='neverwinter-atlas';
 const NS='http://www.w3.org/2000/svg';
 function svgLayer(stage,name) {
   stage.querySelector('.'+name)?.remove();

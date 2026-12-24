@@ -9,7 +9,7 @@ export async function beggarsNestLore(page,report){
   await page.locator('.nw-territory-manager [data-show-regions]').check();
   await page.locator('.nw-territory-manager [data-dialog-close]').click();
   const coverage=await atlas.evaluate(async el=>{
-    const source=await (await fetch('/modules/neverwinter-atlas/data/places.json')).json();
+    const source=await (await fetch('/modules/gem-maps/data/places.json')).json();
     const pins=[...el.querySelectorAll('.nw-pin[data-place]')].map(p=>p.dataset.place);
     const areas=[...el.querySelectorAll('polygon[data-zone]')].map(p=>p.dataset.zone);
     const expectedPins=source.filter(p=>p.keepMarker||!(p.area||p.territoryOnly||p.shape?.points?.length>=3)).map(p=>p.id);
@@ -39,7 +39,7 @@ export async function beggarsNestLore(page,report){
   assert.match(await atlas.locator('.nw-summary').innerText(),/Гнізда жебраків/);
   await atlas.locator('article [data-open-journal]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(el=>el.innerText.includes('Гніздо жебраків було житловим районом XIV століття')));
-  const journals=await page.evaluate(async()=>{const docs=await game.packs.get('neverwinter-atlas.city').getDocuments();return docs.map(j=>({lang:j.getFlag('neverwinter-atlas','language'),pages:j.pages.map(p=>({key:p.getFlag('neverwinter-atlas','key'),html:p.text.content}))}));});
+  const journals=await page.evaluate(async()=>{const docs=await game.packs.get('gem-maps.city').getDocuments();return docs.map(j=>({lang:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content}))}));});
   for(const j of journals){assert.equal(j.pages.length,66);const text=id=>j.pages.find(p=>p.key===id).html;
     assert.match(text('chasm'),j.lang==='ru'?/Гнездо нищих было жилым районом/:/Гніздо жебраків було житловим районом/);
     assert.match(text('paupers'),j.lang==='ru'?/Гнездо нищих было жилым районом/:/Гніздо жебраків було житловим районом/);

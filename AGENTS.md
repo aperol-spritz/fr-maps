@@ -1,6 +1,6 @@
 # GEM — Maps
 
-This directory is independent of sibling GEM. Package ID `neverwinter-atlas`,
+This directory is independent of sibling GEM. Package ID `gem-maps`,
 title `GEM — Maps`; `module.json` is authoritative for compatibility.
 Use Node 24.x and the pinned package-lock. Never rebuild or open installed packs
 in place. `npm run build` writes only to a NEW directory under `build/`.
@@ -11,6 +11,14 @@ and mock HTTP services. No live GitHub/Foundry mutation during tests. Retain the
 existing Foundry browser scenarios; do not substitute a manual installed-world
 walkthrough for automated checks. Runtime changes require the appropriate
 Foundry behavior tests in addition to portable checks.
+
+The package ID lives only in `id.mjs` (and `module.json`). Before 0.21.0 it was
+`neverwinter-atlas`; `migration.mjs` copies old settings, flags and client
+preferences once and never edits the old records. Check it with
+`node tests/migration.mjs <zip>` (synthetic data by default). Never commit data
+copied from a real world. The module is a neutral map tool: Neverwinter is
+content, so shared UI and descriptions must not assume that setting.
+`tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and
 existing assets; never use clobber on release recovery. Do not publish a tag,

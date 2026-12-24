@@ -1,8 +1,8 @@
 # Bundled city journals
 
 The existing root manifest already declares `city`, label
-**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-prose-20261115`.
-Its collection ID is `neverwinter-atlas.city`. That declaration and the
+**Maps — Невервинтер · RU / UA**, type `JournalEntry`, at `packs/city-maps-20261224`.
+Its collection ID is `gem-maps.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.
 
@@ -85,7 +85,7 @@ publication rules and runs the same pack audit before producing release assets.
 all explicit `@UUID` links, page media fields, HTML media attributes, `srcset`,
 CSS URLs and local media hyperlinks. Missing files, case mismatches, unsafe
 paths, unbundled media and unresolved document dependencies fail verification.
-Portable media paths must be `modules/neverwinter-atlas/assets/...`.
+Portable media paths must be `modules/gem-maps/assets/...`.
 Verification opens a temporary copy of the built/archived database, not the
 input database, and compares every row to the canonical source.
 

@@ -25,7 +25,7 @@ for(const place of places) {
 const operations = [];
 for (const language of ['ru','uk']) {
   const journalId = stableId(language);
-  const journal = {_id:journalId,name:language==='ru'?'Невервинтер · 1492 ЛД':'Невервінтер · 1492 ЛД',pages:[],flags:{'neverwinter-atlas':{language,mapDefaults:Object.entries(defaultMaps).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
+  const journal = {_id:journalId,name:language==='ru'?'Невервинтер · 1492 ЛД':'Невервінтер · 1492 ЛД',pages:[],flags:{'gem-maps':{language,mapDefaults:Object.entries(defaultMaps).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
   for (const place of places) {
     const local = place[language];
     const id = stableId(language + '/' + place.id);
@@ -33,7 +33,7 @@ for (const language of ['ru','uk']) {
     const destinations=new Set([...(place.related ?? []),...(place.district ? [place.district] : []),...places.filter(other=>other.district===place.id).map(other=>other.id)]);
     const related=[...destinations].map(key=>{
       const other=places.find(place=>place.id===key);
-      return '@UUID[Compendium.neverwinter-atlas.city.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
+      return '@UUID[Compendium.gem-maps.city.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
     }).join(' · ');
     const prose=[local.lore,local.description].filter(Boolean).map(text=>'<p>'+escape(text)+'</p>').join('');
     const links=related ? '<p><strong>'+(language==='ru'?'Связанные локации:':'Пов’язані локації:')+'</strong> '+related+'</p>' : '';
@@ -44,7 +44,7 @@ for (const language of ['ru','uk']) {
     const notes='<footer class="nw-journal-notes" style="font-size:0.8em;line-height:1.4;border-top:1px solid currentColor;margin-top:1.5em;padding-top:0.6em">'+links+'<p><strong>'+sourceLabel+'</strong> '+citations+'</p></footer>';
     const media=place.asset ? '<figure><img src="'+escape(place.asset)+'" alt="'+escape(local.name)+'"></figure>' : '';
     const page = {_id:id,name:local.name+(place.omitEnglish?'':' ('+place.en+')'),type:'text',sort:journal.pages.length*1000,
-      flags:{'neverwinter-atlas':{key:place.id,location:structuredClone(place)}},text:{format:1,content:media+prose+notes}};
+      flags:{'gem-maps':{key:place.id,location:structuredClone(place)}},text:{format:1,content:media+prose+notes}};
     journal.pages.push(id);
     operations.push({type:'put',key:'!journal.pages!'+journalId+'.'+id,value:page});
   }

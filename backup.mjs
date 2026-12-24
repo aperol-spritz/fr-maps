@@ -1,3 +1,5 @@
+import {OLD_ID} from './id.mjs';
+import {renamePaths} from './migration.mjs';
 import {ID,copy,mapState,updateMap,strokes,updateStrokes,strokeKey} from './state.mjs';
 import {tr} from './i18n.mjs';
 import {formDialog,escape} from './access.mjs';
@@ -48,6 +50,12 @@ export function snapshot(map) {
   for(const key of Object.keys(settings.points))if(key.startsWith('custom-')&&!journals.some(j=>'custom-'+j.id===key))delete settings.points[key];
   return {format:ID,version:1,sourceWorld:game.world.id,sourceWorldName:game.world.title ?? game.world.id,sourceUser:game.user.id,map,created:new Date().toISOString(),
     settings,customPoints:journals.map(j=>({sourceId:j.id,...copy(j.getFlag(ID,'point')),description:description(j)})),drawings:copy(strokes(map))};
+}
+// Copies saved before 0.21.0 carry the previous package ID and asset paths.
+export function readBackup(source) {
+  const data=JSON.parse(renamePaths(source));
+  if(data?.format===OLD_ID)data.format=ID;
+  return data;
 }
 export function validateBackup(data,map) {
   if(!object(data)||data.format!==ID||data.version!==1)fail('неподдерживаемый формат или версия');
@@ -157,7 +165,7 @@ export function openBackup(map) {
   const submit=ui.form.querySelector('[type=submit]');submit.textContent='Восстановить из копии';submit.disabled=true;
   ui.form.querySelector('[data-export-backup]').onclick=()=>{
     const data=JSON.stringify(snapshot(map),null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
-    const link=document.createElement('a');link.href=url;link.download='neverwinter-'+game.world.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const link=document.createElement('a');link.href=url;link.download=ID+'-'+game.world.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   ui.form.elements.backupFile.onchange=async()=>{
     const serial=++reviewSerial;
@@ -167,7 +175,7 @@ export function openBackup(map) {
     try {
       const file=ui.form.elements.backupFile.files[0];if(!file){output.textContent='Выберите файл для предварительного просмотра.';return;}
       if(file.size>10*1024*1024)throw Error('Файл больше 10 МБ');
-      const parsed=validateBackup(JSON.parse(await file.text()),map);
+      const parsed=validateBackup(readBackup(await file.text()),map);
       if(serial!==reviewSerial || !ui.dialog.isConnected)return;
       reviewed=parsed;
       const existing=reviewed.customPoints.filter(p=>matchJournal(reviewed,p,map)).length;

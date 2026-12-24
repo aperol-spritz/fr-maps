@@ -1,7 +1,7 @@
 {
   "source": "User-edited region contours",
   "world": "koban",
-  "map": "modules/neverwinter-atlas/assets/neverwinter.webp",
+  "map": "modules/gem-maps/assets/neverwinter.webp",
   "shape": {
     "points": [
       [

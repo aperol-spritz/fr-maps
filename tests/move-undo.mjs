@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const ID='neverwinter-atlas',MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
+const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function movementUndo(gm,reader,fixture,report,drag,coordinates) {
   const atlas=gm.locator('.nw-atlas'),settings=gm.locator('.nw-settings');
   const baseline=await coordinates(gm);

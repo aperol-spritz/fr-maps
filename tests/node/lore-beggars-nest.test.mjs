@@ -21,7 +21,7 @@ test('historical academy and inn link to Chasm while Paupers Section remains a d
   for(const id of ['neverwinter-academy','shining-serpent'])assert.equal(get(id).period.status,'historical');
   assert.equal(get('paupers').district,'protector');assert.ok(get('paupers').related.includes('neverdeath'));
   for(const lang of ['ru','uk'])assert.match(get('paupers')[lang].description,lang==='ru'?/жилым районом/:/житловим районом/);
-  for(const row of rows.filter(r=>r.value.flags['neverwinter-atlas'].key==='chasm'))assert.match(row.value.text.content,/Neverwinter\/Beggar%27s_Nest/);
+  for(const row of rows.filter(r=>r.value.flags['gem-maps'].key==='chasm'))assert.match(row.value.text.content,/Neverwinter\/Beggar%27s_Nest/);
 });
 test('every canonical city record has a valid default map representation without hidden or missing geometry',async()=>{
   const places=await read('data/places.json');const pins=[],areas=[];

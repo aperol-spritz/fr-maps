@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 export async function bulkAccess(page,report){
- const ID='neverwinter-atlas',map='modules/neverwinter-atlas/assets/neverwinter.webp';
+ const ID='gem-maps',map='modules/gem-maps/assets/neverwinter.webp';
  const original=await page.evaluate(ID=>foundry.utils.deepClone(game.settings.get(ID,'atlasState')),ID);
  await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');
  const atlas=page.locator('.nw-atlas'),settings=page.locator('.nw-settings');await atlas.waitFor();

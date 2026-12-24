@@ -11,7 +11,7 @@ test('new surface lore is bilingual and street anchors do not invent routes or e
   for(const item of streetCases){
     const p=places.find(p=>p.id===item.id);assert.ok(p);assert.equal(p.position.status,'overview');assert.equal(p.period.status,'uncertain');assert.equal(p.shape,undefined);assert.equal(p.area,undefined);assert.equal(p.coordinateApproximate,true);
     for(const language of ['ru','uk'])assert.match(p[language].lore,item.fact[language]);
-    const pages=rows.filter(r=>r.value.flags['neverwinter-atlas'].key===item.id);assert.equal(pages.length,2);
+    const pages=rows.filter(r=>r.value.flags['gem-maps'].key===item.id);assert.equal(pages.length,2);
     for(const page of pages)assert.doesNotMatch(page.value.text.content,/Расположение —|Розташування —|Период сведений —|Період відомостей —|подложк|підклад/);
   }
   assert.ok(places.find(p=>p.id==='deekin-street').related.includes('coriol-street'));

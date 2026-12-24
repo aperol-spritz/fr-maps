@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export async function unrollFlow(page,report,evidenceRoot){
-  const ID='neverwinter-atlas',atlas=page.locator('.nw-atlas');
+  const ID='gem-maps',atlas=page.locator('.nw-atlas');
   const evidence=path.join(evidenceRoot,'unroll');await fs.mkdir(evidence,{recursive:true});
   const open=async()=>{await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();};
   const close=async()=>{await page.keyboard.press('Escape');await atlas.waitFor({state:'detached'});};

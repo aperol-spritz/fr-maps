@@ -4,11 +4,11 @@ import {auditJournals} from '../../tools/journal-audit.mjs';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {journalOperations} from '../../tools/build-pack.mjs';
-const manifest={id:'neverwinter-atlas'};
+const manifest={id:'gem-maps'};
 function fixture(content='',type='text',src='') {
   return {city:[['!journal!abcdefghijklmnop',{_id:'abcdefghijklmnop',name:'Journal',pages:['qrstuvwxyzABCDEF']}],['!journal.pages!abcdefghijklmnop.qrstuvwxyzABCDEF',{_id:'qrstuvwxyzABCDEF',name:'Page',type,src,text:{content}}]]};
 }
-const base='modules/neverwinter-atlas/assets/journals/';
+const base='modules/gem-maps/assets/journals/';
 test('audits image, audio, video, PDF pages and inline HTML, srcset, CSS media with exact casing',()=>{
   const assets={'assets/journals/Picture.webp':Buffer.from('fixture')};
   for(const type of ['image','audio','video','pdf'])assert.equal(auditJournals(manifest,fixture('',type,base+'Picture.webp'),assets).media.length,1);
@@ -18,7 +18,7 @@ test('audits image, audio, video, PDF pages and inline HTML, srcset, CSS media w
   for(const src of ['worlds/campaign/image.webp','https://example.invalid/x.mp4',base+'../secret.pdf',base+'missing.pdf'])assert.throws(()=>auditJournals(manifest,fixture('','pdf',src),assets),/Journal audit/);
 });
 test('resolves journal and page UUIDs, reports citation links, rejects broken and external document links',()=>{
-  const uuid='Compendium.neverwinter-atlas.city.JournalEntry.abcdefghijklmnop';
+  const uuid='Compendium.gem-maps.city.JournalEntry.abcdefghijklmnop';
   const audit=auditJournals(manifest,fixture(`@UUID[${uuid}]{Journal} @UUID[${uuid}.JournalEntryPage.qrstuvwxyzABCDEF#heading]{Page}<a href="https://example.invalid/wiki">Source</a>`),{});
   assert.equal(audit.internalLinks,2);assert.deepEqual(audit.externalLinks,['https://example.invalid/wiki']);
   for(const link of [uuid+'.JournalEntryPage.missing','JournalEntry.abcdefghijklmnop','Compendium.other.pack.Item.abcdefghijklmnop'])assert.throws(()=>auditJournals(manifest,fixture('@UUID['+link+']'),{}),/Unresolved|dependencies/);
@@ -38,7 +38,7 @@ test('all six uploaded pin GIFs retain bytes and appear in both journal language
   const provenance=JSON.parse(await fs.readFile(new URL('../../data/pin-media-provenance.json',import.meta.url)));
   assert.equal(provenance.media.length,6);const entries={};
   for(const media of provenance.media){
-    const file=media.path.replace('modules/neverwinter-atlas/',''),bytes=await fs.readFile(new URL('../../'+file,import.meta.url));entries[file]=bytes;
+    const file=media.path.replace('modules/gem-maps/',''),bytes=await fs.readFile(new URL('../../'+file,import.meta.url));entries[file]=bytes;
     assert.equal(bytes.length,media.bytes);assert.match(bytes.subarray(0,6).toString(),/^GIF8[79]a$/);
     assert.equal(createHash('sha256').update(bytes).digest('hex'),media.sha256);
     assert.equal(places.find(p=>p.id===media.id).asset,media.path);
