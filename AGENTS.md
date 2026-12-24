@@ -32,8 +32,10 @@ client, so nothing here is a secret store.
 Location texts live in `data/places.json`, in Russian and Ukrainian alike. Public
 text (`lore`, `description`, `services`) describes the place in 1492 DR without
 hedging. `gm` holds what only the GM reads: `facts` (what is known, with the year)
-and `now` (how the place stands in 1492). Careful, plausible assumptions are
-allowed and are written as plain statements: no remarks such as "invented for
+and `reconstruction` (how the place stands in 1492 where no source tells;
+shown under the heading "Реконструкция для 1492"). Search the books and the web
+for real information first; what is confirmed goes to `facts`. Write a
+reconstruction as plain statements under that heading: no remarks such as "invented for
 this map" or "sources do not say". No plot hooks: the owner did not ask for
 them. What is not backed by a source is listed for editors in
 `docs/editorial/assumptions-2026-12-24.md`; tell the owner about such choices. `secretAliases` are search

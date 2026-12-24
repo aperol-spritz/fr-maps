@@ -19,12 +19,12 @@ export function composeText(local,language) {
   }).join('');
 }
 const noteTitles={
-  ru:{facts:'Что известно',now:'Сейчас, 1492 год'},
-  uk:{facts:'Що відомо',now:'Зараз, 1492 рік'}
+  ru:{facts:'Что известно',reconstruction:'Реконструкция для 1492'},
+  uk:{facts:'Що відомо',reconstruction:'Реконструкція для 1492'}
 };
 export const noteParts=Object.keys(noteTitles.ru);
-// Reference notes for the GM: what is known of the place and how it stands in
-// the year of play.
+// Reference notes for the GM: what is known of the place and, where no source
+// tells, a reconstruction of how it stands in the year of play.
 export function composeNotes(local,language) {
   const notes=local?.gm;
   if(!notes)return '';
