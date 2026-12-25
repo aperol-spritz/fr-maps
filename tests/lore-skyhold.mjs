@@ -33,8 +33,8 @@ export async function skyholdLore(page,report){
   const actual=await page.evaluate(async()=>{
     const docs=await game.packs.get('gem-maps.city').getDocuments();return docs.map(j=>({language:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content.replace(/<\/?a\b[^>]*>/g,"")}))}));
   });
-  for(const journal of actual){assert.equal(journal.pages.length,92);for(const item of skyholdCases)assert.match(journal.pages.find(p=>p.key===item.id).html,item.fact[journal.language]);}
+  for(const journal of actual){assert.equal(journal.pages.length,101);for(const item of skyholdCases)assert.match(journal.pages.find(p=>p.key===item.id).html,item.fact[journal.language]);}
   await page.evaluate(async()=>{for(const a of foundry.applications.instances.values())if(a.document?.documentName==='JournalEntry')await a.close();});
   await atlas.locator('[data-close]').click();
-  report.checks.push('two-island-surface-summaries-RU-UA','Tower-District-three-aliases-open-one-River-District','island-parent-and-surface-links-navigate','island-ukrainian-journal-opens','92-pages-per-language-no-extra-Tower-District');
+  report.checks.push('two-island-surface-summaries-RU-UA','Tower-District-three-aliases-open-one-River-District','island-parent-and-surface-links-navigate','island-ukrainian-journal-opens','101-pages-per-language-no-extra-Tower-District');
 }

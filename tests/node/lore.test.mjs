@@ -36,9 +36,9 @@ test('player lore is developed prose, retains identities and excludes editorial 
 
 test('every city location has a short summary in each language and a stable compiled page',async()=>{
   const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url)));
-  assert.equal(places.length,92);
+  assert.equal(places.length,101);
   const rows=journalOperations(places).filter(r=>r.key.startsWith('!journal.pages!'));
-  assert.equal(rows.length,184);
+  assert.equal(rows.length,202);
   for(const place of places)for(const language of ['ru','uk']){
     const summary=place[language].lore;
     assert.ok(summary.trim().split(/\s+/u).length>=10,place.id+' needs actual lore');

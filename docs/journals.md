@@ -5,16 +5,16 @@ it: since 0.31.0 the title on a card always opens the journal of the map in the 
 (see `fillJournal` in `state.mjs`).
 
 The existing root manifest already declares `city`, label
-**Невервинтер** (folder **GEM · Maps**), type `JournalEntry`, at `packs/city-places-20261225b`.
+**Невервинтер** (folder **GEM · Maps**), type `JournalEntry`, at `packs/city-places-20261225c`.
 Its collection ID is `gem-maps.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.
 
 ## Sources and identity
 
-`data/places.json` is the editable canonical source (92 locations, RU and UA).
+`data/places.json` is the editable canonical source (101 locations, RU and UA).
 `tools/build-pack.mjs` generates **Невервинтер · 1492 ЛД** and
-**Невервінтер · 1492 ЛД**, with 92 text pages each. The lore supplements
+**Невервінтер · 1492 ЛД**, with 101 text pages each. The lore supplements
 append sixteen pages per language while preserving the original page identities
 and order. Each location has a short summary in RU and UA.
 The player-prose pass replaces editorial reconstruction blocks with two developed

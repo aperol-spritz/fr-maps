@@ -17,8 +17,8 @@ export async function beggarsNestLore(page,report){
     return {pins:pins.sort(),areas:areas.sort(),expectedPins:expectedPins.sort(),expectedAreas:expectedAreas.sort(),unrepresented:source.filter(p=>!pins.includes(p.id)&&!areas.includes(p.id)).map(p=>p.id)};
   });
   assert.deepEqual(coverage.pins,coverage.expectedPins);assert.deepEqual(coverage.areas,coverage.expectedAreas);
-  assert.equal(coverage.pins.length,80);assert.equal(coverage.areas.length,12);assert.deepEqual(coverage.unrepresented,[]);
-  report.mapCoverage={locations:92,pins:80,territories:12,pinIds:coverage.pins,territoryIds:coverage.areas,unrepresented:[],scope:'Bundled Neverwinter defaults, GM, no search/category filter, regions enabled; does not audit an existing campaign world.'};
+  assert.equal(coverage.pins.length,89);assert.equal(coverage.areas.length,12);assert.deepEqual(coverage.unrepresented,[]);
+  report.mapCoverage={locations:101,pins:89,territories:12,pinIds:coverage.pins,territoryIds:coverage.areas,unrepresented:[],scope:'Bundled Neverwinter defaults, GM, no search/category filter, regions enabled; does not audit an existing campaign world.'};
   for(const language of ['ru','uk']){
     await atlas.locator(`[data-lang="${language}"]`).click();
     for(const alias of ["Beggar's Nest",'Beggar’s Nest','Гнездо нищих','Гніздо жебраків']){
@@ -40,7 +40,7 @@ export async function beggarsNestLore(page,report){
   await atlas.locator('article [data-open-journal]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('.journal-entry')].some(el=>el.innerText.includes('Гніздо жебраків було районом бідноти')));
   const journals=await page.evaluate(async()=>{const docs=await game.packs.get('gem-maps.city').getDocuments();return docs.map(j=>({lang:j.getFlag('gem-maps','language'),pages:j.pages.map(p=>({key:p.getFlag('gem-maps','key'),html:p.text.content.replace(/<\/?a\b[^>]*>/g,"")}))}));});
-  for(const j of journals){assert.equal(j.pages.length,92);const text=id=>j.pages.find(p=>p.key===id).html;
+  for(const j of journals){assert.equal(j.pages.length,101);const text=id=>j.pages.find(p=>p.key===id).html;
     // The district tells its older history to the GM only.
     assert.match(text('chasm'),j.lang==='ru'?/<section class="secret"[^>]*>.*Гнездо нищих было районом бедноты/:/<section class="secret"[^>]*>.*Гніздо жебраків було районом бідноти/);
     assert.match(text('paupers'),j.lang==='ru'?/Гнездом нищих, но то было жилым районом/:/Гніздом жебраків, але те було житловим районом/);
@@ -48,5 +48,5 @@ export async function beggarsNestLore(page,report){
   }
   await page.evaluate(async()=>{for(const app of foundry.applications.instances.values())if(app.document?.documentName==='JournalEntry')await app.close();});
   await atlas.locator('[data-close]').click();
-  report.checks.push('all-92-locations-render-as-80-pins-and-12-territories','Beggars-Nest-four-aliases-open-existing-Chasm-RU-UA','historical-academy-inn-and-paupers-links-navigate','Chasm-territory-opens-historical-summary-and-UK-journal','Beggars-Nest-and-paupers-remain-distinct-in-both-journals');
+  report.checks.push('all-101-locations-render-as-89-pins-and-12-territories','Beggars-Nest-four-aliases-open-existing-Chasm-RU-UA','historical-academy-inn-and-paupers-links-navigate','Chasm-territory-opens-historical-summary-and-UK-journal','Beggars-Nest-and-paupers-remain-distinct-in-both-journals');
 }
