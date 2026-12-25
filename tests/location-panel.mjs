@@ -58,7 +58,14 @@ export async function locationPanel(page,report,server,screenshots){
     }
     await client.locator('body').click({position:{x:500,y:20}});await client.keyboard.press('KeyM');await client.locator('.nw-atlas').waitFor();
   }
-  await reader.locator('.nw-pin[data-place=castle]').waitFor({state:'attached'});
+  const readerErrors=[];reader.on('pageerror',error=>readerErrors.push(String(error.stack ?? error)));
+  await reader.locator('.nw-pin[data-place=castle]').waitFor({state:'attached'}).catch(async error=>{
+    report.missingPin=await reader.evaluate(async map=>{
+      const state=await import('/modules/gem-maps/state.mjs'),source=await(await fetch('/modules/gem-maps/data/places.json')).json(),value=state.mapState(map);
+      return {atlas:Boolean(document.querySelector('.nw-atlas')?.open),pins:document.querySelectorAll('.nw-pin').length,search:document.querySelector('.nw-atlas input[type=search]')?.value,list:document.querySelectorAll('[data-list-place]').length,gesture:document.querySelector('.nw-atlas .nw-stage')?.dataset.gesture,accessible:state.accessiblePlaces(source,map).filter(p=>p.id==='castle').map(p=>({area:p.area,shape:p.shape,x:p.x})),point:value.points.castle && {...value.points.castle,ru:undefined,uk:undefined},title:document.querySelector('.nw-atlas h2')?.textContent};
+    },map).catch(String);
+    report.missingPin.errors=readerErrors;console.error('MISSING PIN',JSON.stringify(report.missingPin));throw error;
+  });
   assert.equal(await reader.locator('.nw-pin[data-place=castle]').count(),1);assert.equal(await excluded.locator('.nw-pin[data-place=castle]').count(),0);
   await reader.locator('.nw-atlas input[type=search]').fill('Castle Never');await reader.locator('[data-list-place=castle]').dblclick();await reader.locator('.nw-public-reader').waitFor();
   const readerText=await reader.locator('.nw-public-reader').innerText();

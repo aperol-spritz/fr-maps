@@ -6,6 +6,22 @@ const ADDRESS='https://forgottenrealms.fandom.com/wiki/';
 // article · Russian · Ukrainian. `~` stands for any ending of a word. Where two
 // names begin at the same word, the one listed first wins.
 const table=`
+Hugo_Babris · Хьюго Бабрис~ · Г’юго Бабріс~
+Covenant · Ковенант~ · Ковенант~
+Thayan_enclave_(Neverwinter) · (?:[Аа]нклав~ Тэя|[Тт]эйск~ анклав~) · (?:[Аа]нклав~ Тею|[Тт]ейськ~ анклав~)
+The_Wailing_Wench_Tavern · Заплаканн~ служанк~ · Заплакан~ служниц~
+Blacklake_District_Lodge · Зверин~ Голубого озера · Звірин~ Блакитного озера
+Rusty_Al · Ржав~ Эл(?:а|у|ом|е)? · Іржав~ Ел(?:а|у|ом|ові|і)?
+The_Golden_Apple · Золот~ яблок~ · Золот~ яблу~
+Twenty_in_a_Quiver · Двадцать в колчане · Двадцять у сагайдаку
+Neverwinter/Arcanist_Quarter · [Кк]вартал~ Арканистов · [Кк]вартал~ Арканістів
+Cathedral_of_Mystra_(Neverwinter) · [Сс]обор~ Мистры · [Сс]обор~ Містри
+Apprentice_Row · Ряд~ подмастерьев · Ряд~ підмайстрів
+Akila · Акил(?:а|ы|е|у|ой) · Акіл(?:а|и|і|у|ою)
+Mugen · Муген~ · Муген~
+Nyatar · Ньятар~ · Ньятар~
+Tasina_Alcrest · Тасин~ Элкрест · Тасін~ Елкрест
+Time_of_Troubles · Смутн~ врем~ · Смутн~ час~
 Hero_of_Neverwinter · Геро(?:й|я|ю|ем) Невервинтера · Геро(?:й|я|ю|єм) Невервінтера
 Jarlaxle_Baenre · Джарлакс~ · Джарлакс~
 Khelgar_Ironfist · Хелгар~ · Хелґар~

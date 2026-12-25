@@ -7,7 +7,7 @@ import {streetCases} from '../lore-streets.mjs';
 test('new surface lore is bilingual and street anchors do not invent routes or exact structures',async()=>{
   const places=JSON.parse(await fs.readFile(new URL('../../data/places.json',import.meta.url)));
   const rows=journalOperations(places).filter(r=>r.key.startsWith('!journal.pages!'));
-  assert.equal(places.length,84);assert.equal(rows.length,168);
+  assert.equal(places.length,92);assert.equal(rows.length,184);
   for(const item of streetCases){
     const p=places.find(p=>p.id===item.id);assert.ok(p);assert.equal(p.position.status,'overview');assert.equal(p.period.status,'uncertain');assert.equal(p.shape,undefined);assert.equal(p.area,undefined);assert.equal(p.coordinateApproximate,true);
     for(const language of ['ru','uk'])assert.match(p[language].lore,item.fact[language]);

@@ -7,7 +7,7 @@ const read=async file=>JSON.parse(await fs.readFile(new URL('../../'+file,import
 
 test('two surface island records have bilingual lore, parent links and overview positions',async()=>{
   const places=await read('data/places.json'),rows=journalOperations(places).filter(r=>r.key.startsWith('!journal.pages!'));
-  assert.equal(places.length,84);assert.equal(rows.length,168);
+  assert.equal(places.length,92);assert.equal(rows.length,184);
   const island=places.find(p=>p.id==='pirates-skyhold');
   for(const item of skyholdCases){
     const p=places.find(p=>p.id===item.id);assert.equal(p.period.status,'uncertain');assert.equal(p.position.status,'overview');assert.equal(p.coordinateApproximate,true);assert.equal(p.shape,undefined);
