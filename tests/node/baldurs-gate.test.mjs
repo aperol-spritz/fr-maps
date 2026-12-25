@@ -30,4 +30,11 @@ test('Baldur’s Gate places have their own ids, stay on their map and link the 
 test('the same word links to the article of its own city',()=>{
   const wide=places.find(place=>place.id==='bg-wide'),html=pageText(wide,'ru')+guideText(wide,'ru');
   assert.match(html,/wiki\/The_Watch"/);assert.doesNotMatch(html,/Neverwinter_Guard/);
+  // No card of this city may send the reader to an article about Neverwinter.
+  for(const place of places)for(const language of ['ru','uk'])assert.doesNotMatch(pageText(place,language)+guideText(place,language),/wiki\/[^"]*Neverwinter/,place.id);
+});
+test('a suburb surrounds the places that stand in it',()=>{
+  const inside=({x,y},points)=>points.reduce((hit,[a,b],i)=>{const [c,d]=points.at(i-1);return (b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a?!hit:hit;},false),find=id=>places.find(place=>place.id===id);
+  for(const [place,district] of [['whitkeep-hostel','whitkeep'],['hamhocks','sows-foot'],['last-hope','twin-songs'],['rivington-general','rivington'],['garynmor','stonyeyes'],['watch-citadel','citadel'],['oasis','little-calimshan'],['scarred-alley','norchapel'],['alabaster','tumbledown'],['wyrms-rock','wyrms-crossing'],['high-hall','temples'],['beloved-ranger','wide'],['elfsong','eastway']])
+    assert.ok(inside(find('bg-'+place),find('bg-'+district).shape.points),place+' is outside '+district);
 });

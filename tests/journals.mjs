@@ -13,7 +13,7 @@ import {unzipSync} from 'fflate';
 import {ROOT,files} from '../tools/build.mjs';
 import {sha256,verifyArchive} from '../tools/release/prepare.mjs';
 import {verifyPackData} from '../tools/pack-check.mjs';
-import {journalOperations} from '../tools/build-pack.mjs';
+import {bookOf,journalOperations} from '../tools/build-pack.mjs';
 import {environment} from './environment.mjs';
 import {playwright} from '../../gem/tools/integration/server.mjs';
 import {login,guard} from './foundry-helpers.mjs';
@@ -66,12 +66,12 @@ try {
   await page.route('**/*',route=>route.request().url().startsWith(env.baseURL)||!/^https?:/.test(route.request().url())?route.continue():route.abort());
   await login(page,server);await page.evaluate(()=>game.settings.set('core','moduleConfiguration',{'gem-maps':true}));await page.reload();
   await page.waitForFunction(()=>game.ready&&game.modules.get('gem-maps')?.active);await guard(page,server);
-  const expected=journalOperations(JSON.parse(Buffer.from(entries['data/places.json']).toString()));
+  const expected=checked.manifest.packs.flatMap(pack=>journalOperations(JSON.parse(Buffer.from(entries[bookOf(pack).file]).toString()),pack.name));
   async function compare(maps=0) {
     const result=await page.evaluate(async()=>{
-      const pack=game.packs.get('gem-maps.city'),journals=await pack.getDocuments(),links=[];
+      const packs=game.packs.filter(pack=>pack.metadata.packageName==='gem-maps'),journals=(await Promise.all(packs.map(pack=>pack.getDocuments()))).flat(),links=[];
       for(const journal of journals)for(const page of journal.pages)for(const match of page.text.content.matchAll(/@UUID\[([^\]]+)\]/g))links.push(match[1]);
-      return {worldJournals:game.journal.filter(j=>!j.flags['gem-maps']?.map).length,mapJournals:game.journal.filter(j=>j.flags['gem-maps']?.map).length,locked:pack.locked,journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
+      return {worldJournals:game.journal.filter(j=>!j.flags['gem-maps']?.map).length,mapJournals:game.journal.filter(j=>j.flags['gem-maps']?.map).length,locked:packs.every(pack=>pack.locked),journals:journals.map(j=>({id:j.id,name:j.name,pages:j.pages.contents.map(p=>({id:p.id,name:p.name,type:p.type,sort:p.sort,text:p.toObject().text}))})),resolved:(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean)};
     });
     assert.equal(result.worldJournals,0,'No startup import');assert.equal(result.mapJournals,maps,'A map gets its journal when the GM opens it');assert.equal(result.locked,true);assert.equal(result.journals.length,audit.journals);assert.equal(result.resolved,true);
     for(const journal of result.journals) {

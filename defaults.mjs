@@ -6,5 +6,5 @@ export const defaultMaps={
   [CITY_MAP]:{color:'#a94328',size:25,calibration:cityScale},
   [UNDERGROUND_MAP]:{color:'#3f6f72',size:25,calibration:cityScale},
   // The plan is 2700 units wide, and 192 of them make 1000 feet.
-  [BALDURS_GATE_MAP]:{color:'#a94328',size:18,calibration:{a:[40,60],b:[47.1111,60],feet:1000}}
+  [BALDURS_GATE_MAP]:{color:'#a94328',size:13,calibration:{a:[40,60],b:[47.1111,60],feet:1000}}
 };

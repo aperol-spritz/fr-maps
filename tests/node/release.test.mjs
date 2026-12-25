@@ -8,7 +8,7 @@ import {ClassicLevel} from 'classic-level';
 import {zipSync,unzipSync} from 'fflate';
 import YAML from 'yaml';
 import {ROOT,build} from '../../tools/build.mjs';
-import {journalOperations} from '../../tools/build-pack.mjs';
+import {books,journalOperations} from '../../tools/build-pack.mjs';
 import {versionOf,resolveTag} from '../../tools/release/tag.mjs';
 import {prepare,verifyArchive,releaseManifest,sha256} from '../../tools/release/prepare.mjs';
 import {GitHub,publish,newer} from '../../tools/release/publish.mjs';
@@ -31,6 +31,19 @@ test('resolve exact lightweight/annotated tag, not a same-named branch; reject n
 test('real portable build preserves both journals and all source pages through round trip',async()=>{
   const source=JSON.parse(await fs.readFile(path.join(ROOT,'data/places.json'))),builtManifest=JSON.parse(await fs.readFile(path.join(output,'module.json')));const db=new ClassicLevel(path.join(output,builtManifest.packs.find(pack=>pack.name==='city').path),{createIfMissing:false,valueEncoding:'json'});
   try{await db.open();const rows=await db.iterator().all();assert.equal(rows.filter(([k])=>k.startsWith('!journal!')).length,2);assert.equal(rows.filter(([k])=>k.startsWith('!journal.pages!')).length,source.length*2);const page=rows.find(([,v])=>v.flags?.['gem-maps']?.key==='twisted-fane')[1];assert.match(page.text.content,/запечат/);assert.match(page.text.content,/forgottenrealms/);assert.deepEqual(new Map(rows),new Map(journalOperations(source).map(r=>[r.key,r.value])));}finally{await db.close();}
+});
+test('every city has its own library with links inside it',async()=>{
+  const {entries}=verifyArchive(manifestBytes,zipBytes,{tag,repository,sha}),manifest=JSON.parse(manifestBytes);
+  assert.deepEqual(manifest.packs.map(pack=>pack.name),Object.keys(books));
+  assert.deepEqual(manifest.packFolders[0].packs,Object.keys(books));
+  const ids=new Set();
+  for(const [name,{file}]of Object.entries(books)) {
+    const source=JSON.parse(Buffer.from(entries[file]).toString()),rows=journalOperations(source,name);
+    for(const {value}of rows){assert.ok(!ids.has(value._id),name+' '+value.name);ids.add(value._id);}
+    const journals=rows.filter(row=>row.key.startsWith('!journal!')).map(row=>row.value);
+    assert.equal(journals.length,2);for(const journal of journals)assert.equal(journal.pages.length,source.length);
+    for(const {value}of rows)for(const [,pack]of (value.text?.content ?? '').matchAll(/@UUID\[Compendium\.gem-maps\.([\w-]+)\./g))assert.equal(pack,name);
+  }
 });
 test('release manifest comes from tag, preserves source identity and exact compatibility; source untouched',async()=>{
   const source=JSON.parse(await fs.readFile(path.join(ROOT,'module.json'))),release=JSON.parse(manifestBytes);assert.equal(release.version,'1.2.3');assert.equal(release.id,'gem-maps');assert.equal(release.title,'GEM — Maps');assert.deepEqual(release.compatibility,{minimum:'14',verified:'14.371'});assert.deepEqual(release.compatibility,source.compatibility);assert.equal(source.version,JSON.parse(await fs.readFile(path.join(ROOT,'package.json'))).version);assert.equal(release.manifest,'https://github.com/aperol-spritz/gem-maps/releases/latest/download/module.json');assert.equal(release.download,'https://github.com/aperol-spritz/gem-maps/releases/download/v1.2.3/module.zip');

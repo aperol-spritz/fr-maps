@@ -5,10 +5,22 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {linkNames} from '../wiki.mjs';
 import {defaultMaps} from '../defaults.mjs';
+import {bundledMaps,cityLayers,cityName} from '../layers.mjs';
 import {pageText,composeNotes,noteParts} from '../records.mjs';
 
+// One compendium per city. `key` keeps the identities of the books apart; the
+// first book was made before there were others and has none.
+export const books={
+  city:{city:'neverwinter',file:'data/places.json',key:''},
+  'baldurs-gate':{city:'baldurs-gate',file:'data/baldurs-gate.json',key:'baldurs-gate/'}
+};
+export function bookOf(pack){
+  if(!Object.hasOwn(books,pack.name) || pack.type!=='JournalEntry' || !new RegExp('^packs/'+pack.name+'[-\\w]*$').test(pack.path))throw Error('Review the new compendium before packaging: '+pack.name);
+  return books[pack.name];
+}
 // Pure rows are shared by the portable builder and the legacy CLI.
-export function journalOperations(places) {
+export function journalOperations(places,name='city') {
+const {city,key:prefix}=books[name],maps=cityLayers(city).map(id=>bundledMaps[id]);
 const stableId = key => createHash('sha256').update(key).digest('hex').slice(0,16);
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const keys=new Set(places.map(place=>place.id));
@@ -31,18 +43,18 @@ for(const place of places) {
 }
 const operations = [];
 for (const language of ['ru','uk']) {
-  const journalId = stableId(language);
-  const journal = {_id:journalId,name:language==='ru'?'Невервинтер · 1492 ЛД':'Невервінтер · 1492 ЛД',pages:[],flags:{'gem-maps':{language,mapDefaults:Object.entries(defaultMaps).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
+  const journalId = stableId(prefix+language);
+  const journal = {_id:journalId,name:cityName(city,language)+' · 1492 ЛД',pages:[],flags:{'gem-maps':{language,mapDefaults:Object.entries(defaultMaps).filter(([map])=>maps.includes(map)).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
   for (const place of places) {
     const local = place[language];
-    const id = stableId(language + '/' + place.id);
+    const id = stableId(prefix + language + '/' + place.id);
     const source = 'https://forgottenrealms.fandom.com/wiki/' + place.article;
     const destinations=new Set([...(place.related ?? []),...(place.district ? [place.district] : []),...places.filter(other=>other.district===place.id).map(other=>other.id)]);
     const related=[...destinations].map(key=>{
       const other=places.find(place=>place.id===key);
-      return '@UUID[Compendium.gem-maps.city.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
+      return '@UUID[Compendium.gem-maps.'+name+'.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(prefix+language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
     }).join(' · ');
-    const seen=new Set(),prose=pageText({[language]:{lore:local.lore,description:local.description,services:local.services}},language,seen),guide=linkNames(composeNotes(local,language),language,seen);
+    const seen=new Set(),prose=pageText({layer:city,[language]:{lore:local.lore,description:local.description,services:local.services}},language,seen),guide=linkNames(composeNotes(local,language),language,seen,city);
     // The compendium is closed to players; a secret block also keeps the notes
     // hidden if the page is imported into a world and shared.
     const secret=guide ? '<section class="secret" id="secret-'+stableId('gm/'+language+'/'+place.id)+'"><h3>'+(language==='ru'?'Ведущему':'Ведучому')+'</h3>'+guide+'</section>' : '';
@@ -62,7 +74,7 @@ for (const language of ['ru','uk']) {
 }
 return operations;
 }
-export async function buildPack(output,places){
+export async function buildPack(output,places,name='city'){
   const require=createRequire(import.meta.url);
   let ClassicLevel;
   try {({ClassicLevel}=require('classic-level'));}
@@ -72,7 +84,7 @@ await fs.mkdir(output);
 const db = new ClassicLevel(output,{valueEncoding:'json'});
 try {
   await db.open();
-  await db.batch(journalOperations(places));
+  await db.batch(journalOperations(places,name));
 } finally {await db.close();}
 
 }

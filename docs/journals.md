@@ -10,6 +10,11 @@ Its collection ID is `gem-maps.city`. That declaration and the
 existing journal/page identities are preserved. The new directory allows local
 installation without rewriting the previous `packs/city-v17` database in place.
 
+A second compendium, `gem-maps.baldurs-gate` (label **Врата Балдура**, same folder), is
+built the same way from `data/baldurs-gate.json` into `packs/baldurs-gate-20261225`. The
+table `books` in `tools/build-pack.mjs` lists the cities; a new city needs a row there, a
+pack in `module.json` and its data file in `tools/build.mjs`.
+
 ## Sources and identity
 
 `data/places.json` is the editable canonical source (101 locations, RU and UA).

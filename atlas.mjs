@@ -351,7 +351,7 @@ async function createAtlas() {
         pin.style.left=place.x+'%';pin.style.top=place.y+'%';
         const color=/^#[0-9a-f]{6}$/i.test(place.color ?? '')?place.color:defaults.color;
         pin.style.setProperty('--nw-pin-color',color);
-        pin.dataset.baseSize=String(Math.max(20,Math.min(96,Number(place.size || defaults.size) || 34)));
+        pin.dataset.baseSize=String(Math.max(12,Math.min(96,Number(place.size || defaults.size) || 34)));
         pin.style.setProperty('--nw-pin-size',pin.dataset.baseSize+'px');
         pin.innerHTML='<i class="fas fa-'+(icons[place.category] || icons.landmark)+'" aria-hidden="true"></i>';
         if(place.asset) {
