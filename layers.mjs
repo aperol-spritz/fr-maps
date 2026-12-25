@@ -3,6 +3,7 @@ export const CITY_MAP=ROOT+'assets/neverwinter.webp';
 export const EVERNIGHT_MAP=ROOT+'assets/evernight.jpg';
 export const UNDERGROUND_MAP=ROOT+'assets/under-neverwinter.webp';
 export const BALDURS_GATE_MAP=ROOT+'assets/baldurs-gate.webp';
+export const EVERLUND_MAP=ROOT+'assets/everlund.webp';
 // `image` is the picture that comes with a layer; the reference locations belong
 // to it. `setting` lets the GM choose another file. The identifiers are stored in
 // worlds and in the reference data: never rename them.
@@ -10,12 +11,14 @@ const layers={
   evernight:{city:'neverwinter',image:EVERNIGHT_MAP,setting:'evernightMap',icon:'moon',ru:'Эвернайт (Evernight)',uk:'Евернайт (Evernight)',hint:{ru:'Другой план: Шадоуфелл',uk:'Інший план: Тіньопад'}},
   city:{city:'neverwinter',image:CITY_MAP,setting:'baseMap',icon:'sun',ru:'Невервинтер (Neverwinter)',uk:'Невервінтер (Neverwinter)'},
   underground:{city:'neverwinter',image:UNDERGROUND_MAP,setting:'undergroundMap',icon:'dungeon',ru:'Подземелья',uk:'Підземелля',hint:{ru:'Нижний уровень',uk:'Нижній рівень'}},
-  'baldurs-gate':{city:'baldurs-gate',image:BALDURS_GATE_MAP,setting:'baldursGateMap',icon:'sun',ru:'Врата Балдура (Baldur’s Gate)',uk:'Брама Балдура (Baldur’s Gate)'}
+  'baldurs-gate':{city:'baldurs-gate',image:BALDURS_GATE_MAP,setting:'baldursGateMap',icon:'sun',ru:'Врата Балдура (Baldur’s Gate)',uk:'Брама Балдура (Baldur’s Gate)'},
+  everlund:{city:'everlund',image:EVERLUND_MAP,setting:'everlundMap',icon:'sun',ru:'Эверлунд (Everlund)',uk:'Еверлунд (Everlund)'}
 };
 // `main` is the layer that opens first.
 export const cities={
   neverwinter:{main:'city',ru:'Невервинтер',uk:'Невервінтер'},
-  'baldurs-gate':{main:'baldurs-gate',ru:'Врата Балдура',uk:'Брама Балдура'}
+  'baldurs-gate':{main:'baldurs-gate',ru:'Врата Балдура',uk:'Брама Балдура'},
+  everlund:{main:'everlund',ru:'Эверлунд',uk:'Еверлунд'}
 };
 export const layerIds=Object.keys(layers);
 export const cityIds=Object.keys(cities);

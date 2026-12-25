@@ -587,7 +587,7 @@ Hooks.once('init',()=>{
 
   game.settings.register(ID,'periodFilter',{scope:'client',config:false,type:String,default:'all'});
   game.settings.register(ID,'controlIds',{scope:'world',config:false,type:Object,default:{}});
-  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий'],['baldursGateMap','Карта Врат Балдура']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
+  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий'],['baldursGateMap','Карта Врат Балдура'],['everlundMap','Карта Эверлунда']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
 Hooks.once('ready',()=>{

@@ -15,6 +15,8 @@ The original map files and their visible author notices are preserved:
 - `assets/baldurs-gate.webp`: Baldur's Gate, drawn by code for this module
   (`tools/baldurs-gate/`). The outline of the city follows its published map; the
   houses and lanes are drawn at random. No caption is painted on it.
+- `assets/everlund.webp`: Everlund, made in Inkarnate by the module's owner. The
+  street and gate names of the original were removed; names are map captions.
 - `assets/journals/pins/*.gif`: six user-uploaded animated location images,
   copied unchanged from the koban world's `neverwinter-icons` folder. Included
   in both language journals and as the atlas's default location pin images.
