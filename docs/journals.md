@@ -15,6 +15,18 @@ built the same way from `data/baldurs-gate.json` into `packs/baldurs-gate-202612
 table `books` in `tools/build-pack.mjs` lists the cities; a new city needs a row there, a
 pack in `module.json` and its data file in `tools/build.mjs`.
 
+`gem-maps.everlund` (label **Эверлунд**) comes from `data/everlund.json` in
+`packs/everlund-20261225`. This city is shown in 1479 DR. A place with `authored: true`
+belongs to the owner's own setting: it has no English name, article, sources or GM notes,
+and the builder refuses a card that mixes the two kinds.
+
+## Folder in the world
+
+`createMap` puts the journals of all maps into one folder, **GEM · Maps**. Its id is in the
+hidden world setting `journalFolder`. Worlds of versions before 0.40.0 keep these journals
+in the root; `collectJournals` moves them once. A GM who later deletes the folder or moves
+a journal keeps that order.
+
 ## Sources and identity
 
 `data/places.json` is the editable canonical source (101 locations, RU and UA).

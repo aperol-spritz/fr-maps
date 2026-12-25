@@ -39,6 +39,30 @@ export async function renameJournals() {
   }
 }
 
+// The journals of the maps share one folder. Its id is remembered: a GM who deletes the
+// folder or moves a journal out of it has the last word.
+let making;
+async function makeFolder() {
+  const folder=await Folder.create({name:'GEM · Maps',type:'JournalEntry',color:'#1f5d50'});
+  await game.settings.set(ID,'journalFolder',folder.id);
+  return folder.id;
+}
+async function journalFolder() {
+  if(!game.user.isGM)return null;
+  const known=game.settings.get(ID,'journalFolder');
+  if(known)return game.folders.get(known)?.id ?? null;
+  return making ??= makeFolder().finally(()=>{making=undefined;});
+}
+// Worlds of earlier versions keep the journals in the root: they move once.
+export async function collectJournals() {
+  if(game.settings.get(ID,'journalFolder'))return 0;
+  const loose=game.journal.filter(journal=>isMapJournal(journal) && !journal.folder);
+  if(!loose.length)return 0;
+  const folder=await journalFolder();
+  await JournalEntry.updateDocuments(loose.map(journal=>({_id:journal.id,folder})));
+  return loose.length;
+}
+
 // The module distinguishes no access, view and owner.
 const level=value=>value>=3?3:value===2?2:0;
 const isGM=id=>Boolean(game.users.find(user=>user.id===id)?.isGM);
@@ -104,14 +128,14 @@ export const notesPages=(map,id)=>readPages(mapJournal(map),map).notes.get(id) ?
 
 const settingsFlag=(map,{points,ownership,...settings})=>({version:1,image:map,...settings});
 // `attachments` carries further journal pages of a location, keyed by its ID.
-export function createMap(map,value,attachments=new Map()) {
+export async function createMap(map,value,attachments=new Map()) {
   let sort=0;const pages=[];
   for(const record of Object.values(value.points)) {
     pages.push(newPage(record,sort+=SORT_STEP));let extra=sort;
     if(record.notes)pages.push(notesPage(record,++extra));
     for(const page of attachments.get(record.id) ?? [])pages.push({...page,sort:++extra,title:{...page.title,level:2},ownership:{default:0},flags:{...page.flags,[ID]:{notesFor:record.id}}});
   }
-  return JournalEntry.create({name:mapName(map),ownership:value.ownership,flags:{[ID]:{map:settingsFlag(map,value)}},pages});
+  return JournalEntry.create({name:mapName(map),folder:await journalFolder(),ownership:value.ownership,flags:{[ID]:{map:settingsFlag(map,value)}},pages});
 }
 export function pageChanges(page,before,after) {
   const old=pageData(before),next=pageData(after),changes={};

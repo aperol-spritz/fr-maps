@@ -12,7 +12,8 @@ import {pageText,composeNotes,noteParts} from '../records.mjs';
 // first book was made before there were others and has none.
 export const books={
   city:{city:'neverwinter',file:'data/places.json',key:''},
-  'baldurs-gate':{city:'baldurs-gate',file:'data/baldurs-gate.json',key:'baldurs-gate/'}
+  'baldurs-gate':{city:'baldurs-gate',file:'data/baldurs-gate.json',key:'baldurs-gate/'},
+  everlund:{city:'everlund',file:'data/everlund.json',key:'everlund/'}
 };
 export function bookOf(pack){
   if(!Object.hasOwn(books,pack.name) || pack.type!=='JournalEntry' || !new RegExp('^packs/'+pack.name+'[-\\w]*$').test(pack.path))throw Error('Review the new compendium before packaging: '+pack.name);
@@ -34,7 +35,9 @@ for(const place of places) {
   for(const source of place.sources ?? []) {
     if(new URL(source.url).protocol!=='https:' || !source.label) throw Error('Invalid source: '+place.id);
   }
-  for(const language of ['ru','uk']) if(!place[language]?.lore || !place[language]?.name || !place.en || !place.article) throw Error('Incomplete place: '+place.id);
+  for(const language of ['ru','uk']) if(!place[language]?.lore || !place[language]?.name) throw Error('Incomplete place: '+place.id);
+  // A place of the owner's own setting must not look like canon.
+  if(place.authored ? place.en || place.article || place.sources?.length || place.ru.gm || place.uk.gm : !place.article || !place.en && !place.omitEnglish) throw Error('Canon and authored places are marked differently: '+place.id);
   // GM notes are written in both languages, paragraph for paragraph.
   for(const part of noteParts) {
     const [ru,uk]=['ru','uk'].map(language=>place[language].gm?.[part]);
@@ -48,7 +51,6 @@ for (const language of ['ru','uk']) {
   for (const place of places) {
     const local = place[language];
     const id = stableId(prefix + language + '/' + place.id);
-    const source = 'https://forgottenrealms.fandom.com/wiki/' + place.article;
     const destinations=new Set([...(place.related ?? []),...(place.district ? [place.district] : []),...places.filter(other=>other.district===place.id).map(other=>other.id)]);
     const related=[...destinations].map(key=>{
       const other=places.find(place=>place.id===key);
@@ -60,10 +62,10 @@ for (const language of ['ru','uk']) {
     const secret=guide ? '<section class="secret" id="secret-'+stableId('gm/'+language+'/'+place.id)+'"><h3>'+(language==='ru'?'Ведущему':'Ведучому')+'</h3>'+guide+'</section>' : '';
     const links=related ? '<p><strong>'+(language==='ru'?'Связанные локации:':'Пов’язані локації:')+'</strong> '+related+'</p>' : '';
     const sourceLabel=language==='ru'?'Источники:':'Джерела:';
-    const sources=[{url:source,label:'Forgotten Realms Wiki'},...(place.sources ?? [])];
+    const sources=place.authored?[]:[{url:'https://forgottenrealms.fandom.com/wiki/'+place.article,label:'Forgotten Realms Wiki'},...(place.sources ?? [])];
     const citations=sources.map(item=>'<a href="'+escape(item.url)+'" target="_blank" rel="noopener noreferrer">'+escape(item.label)+'</a>').join(' · ');
     // Inline relative sizing also survives export/import into a world journal.
-    const notes='<footer class="nw-journal-notes" style="font-size:0.8em;line-height:1.4;border-top:1px solid currentColor;margin-top:1.5em;padding-top:0.6em">'+links+'<p><strong>'+sourceLabel+'</strong> '+citations+'</p></footer>';
+    const notes='<footer class="nw-journal-notes" style="font-size:0.8em;line-height:1.4;border-top:1px solid currentColor;margin-top:1.5em;padding-top:0.6em">'+links+(citations && '<p><strong>'+sourceLabel+'</strong> '+citations+'</p>')+'</footer>';
     const media=place.asset ? '<figure><img src="'+escape(place.asset)+'" alt="'+escape(local.name)+'"></figure>' : '';
     const page = {_id:id,name:local.name+(place.omitEnglish?'':' ('+place.en+')'),type:'text',sort:journal.pages.length*1000,
       flags:{'gem-maps':{key:place.id,location:structuredClone(place)}},text:{format:1,content:media+prose+secret+notes}};

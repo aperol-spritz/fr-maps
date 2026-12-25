@@ -39,7 +39,7 @@ export async function migrateWorld(primary) {
   return copied+await copySettings(userKeys,game.user.id);
 }
 export async function bundledPlaces() {
-  const files=await Promise.all(['places.json','underground.json','baldurs-gate.json'].map(async name=>{
+  const files=await Promise.all(['places.json','underground.json','baldurs-gate.json','everlund.json'].map(async name=>{
     const response=await fetch(foundry.utils.getRoute(ROOT+'data/'+name));
     if(!response.ok)throw Error(name+' '+response.status);
     return response.json();

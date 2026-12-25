@@ -168,6 +168,7 @@ export function registerState() {
   // Records of 0.21.0 and earlier: read once by migration.mjs, never written.
   game.settings.register(ID,'atlasState',{scope:'world',config:false,type:Object,default:{version:7,maps:{}}});
   game.settings.register(ID,'storageVersion',{scope:'world',config:false,type:Number,default:0});
+  game.settings.register(ID,'journalFolder',{scope:'world',config:false,type:String,default:''});
   game.settings.register(ID,'drawings',{scope:'user',config:false,type:Object,default:{}});
   game.settings.register(ID,'legacyBackup',{scope:'user',config:false,type:Object,default:{}});
 }

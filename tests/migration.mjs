@@ -113,6 +113,9 @@ try {
       }
     }
   }
+  // All map journals lie in one folder, and nothing else was moved there.
+  const shelf=await gm.evaluate(ID=>game.folders.filter(f=>f.type==='JournalEntry' && f.name==='GEM · Maps').map(f=>({id:f.id,known:game.settings.get(ID,'journalFolder')===f.id,only:f.contents.every(j=>j.flags[ID]?.map)})),ID);
+  assert.equal(shelf.length,1);assert.ok(shelf[0].known && shelf[0].only);assert.ok(first.maps.every(j=>j.folder===shelf[0].id),'Map journals are in the folder');report.checks.push('map-journals-share-one-folder');
   // Both real worlds hold nothing but earlier module texts.
   assert.deepEqual(authored,process.env.ATLAS_MIGRATION_FIXTURE?[]:['castle/ru','castle/uk'],'Only texts written in the world stay');
   // Every bundled location has its page and its notes; the added ones are closed.

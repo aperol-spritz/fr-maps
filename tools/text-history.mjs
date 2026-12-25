@@ -34,7 +34,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     const data=await read(source),rows=Array.isArray(data)?data:data.locations ?? data.places ?? Object.values(data);
     addPlaces(history,rows.filter(row=>row?.id && row.ru));addPages(history,rows.filter(row=>row?.html));
   }
-  for(const name of ['places','underground','baldurs-gate'])addPlaces(history,await read(new URL('../data/'+name+'.json',import.meta.url)));
+  for(const name of ['places','underground','baldurs-gate','everlund'])addPlaces(history,await read(new URL('../data/'+name+'.json',import.meta.url)));
   history.places=Object.fromEntries(Object.entries(history.places).sort(([a],[b])=>a<b?-1:1));
   await fs.writeFile(file,JSON.stringify(history)+'\n');
   console.log(Object.keys(history.places).length+' places, '+history.any.length+' loose paragraphs');

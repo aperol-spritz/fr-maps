@@ -8,12 +8,13 @@ import {editPoint} from './custom-points.mjs';
 import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,pointSettings,locationAccess,cycleLocationAccess,movePoint} from './access.mjs';
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,fillJournal,syncTerritoryDefaults,copy} from './state.mjs';
-import {isMapJournal,mapJournal,locationPage,notesPages} from './storage.mjs';
+import {isMapJournal,mapJournal,locationPage,notesPages,collectJournals} from './storage.mjs';
 import {textFor,pageText,guideText,notesFor} from './records.mjs';
 import {registerJournalView,refreshJournals} from './journal-view.mjs';
 import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
+import {renderCaptions} from './captions.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
 import {stillMarker} from './pin-media.mjs';
@@ -35,7 +36,7 @@ Object.assign(labels.ru,{back:'Назад',related:'Связанные лока�
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
 // These maps are crowded: their captions leave the English name to the tooltip, list and card.
-const shortCaptions=['underground','baldurs-gate'];
+const shortCaptions=['underground','baldurs-gate','everlund'];
 const captionFor=(place,language)=>shortCaptions.includes(currentLayer())?place[language].name:nameFor(place,language);
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
 const cityTarget=city=>cityEntry(city,game.settings.get(ID,'cityLayers')[city],id=>canViewMap(layerMap(id)));
@@ -336,6 +337,7 @@ async function createAtlas() {
     find('[data-outline-selected]').textContent=selected?'Контур — '+nameFor(selected,language):'Выберите локацию на карте';
     const fog=playerFog(baseMap),explored=fog?(x,y)=>isRevealed(fog,x,y):()=>true;
     renderTerritories(stage,find('[data-show-regions]').checked?visible:[],place=>choose(place),showTooltip,place=>captionFor(place,language),commitLabelMove,explored);
+    renderCaptions(stage,layerId,language,explored);
     renderDrawings(stage,baseMap,explored);
     renderFog(stage,baseMap);
     renderCharacters(stage,baseMap,actions,explored);
@@ -594,6 +596,7 @@ Hooks.once('ready',()=>{
   const primary=primaryGM()?.id===game.user.id;
   migrated=migrateWorld(primary).then(()=>primary?migrateStorage():0).then(async created=>{
     if(created)ui.notifications.info(tr('GEM — Maps: карты перенесены в журналы. Прежние записи сохранены.'));
+    if(primary)await collectJournals().catch(error=>console.error(ID,error));
     // Failing to refresh texts must not keep the map closed.
     const refreshed=primary?await syncReferenceTexts().catch(error=>{console.error(ID,error);return 0;}):0;
     if(refreshed)ui.notifications.info(tr('GEM — Maps: тексты локаций обновлены из новой версии модуля. Тексты, изменённые в мире, сохранены.'));

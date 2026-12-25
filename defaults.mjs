@@ -7,6 +7,6 @@ export const defaultMaps={
   [UNDERGROUND_MAP]:{color:'#3f6f72',size:25,calibration:cityScale},
   // The plan is 2700 units wide, and 192 of them make 1000 feet.
   [BALDURS_GATE_MAP]:{color:'#a94328',size:13,calibration:{a:[40,60],b:[47.1111,60],feet:1000}},
-  // The scale of this map is not known: the GM sets the ruler.
-  [EVERLUND_MAP]:{color:'#a94328',size:20}
+  // Fitted to the published plan of the city: 500 feet make 644 of 4096 units.
+  [EVERLUND_MAP]:{color:'#a94328',size:18,calibration:{a:[40,95],b:[71.45,95],feet:1000}}
 };

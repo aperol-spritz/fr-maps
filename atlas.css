@@ -65,6 +65,8 @@
 .nw-label-appearance { display:grid; gap:7px; }
 .nw-region-label-preview { display:block; max-width:100%; padding:5px 8px; border:1px solid; border-radius:3px; overflow-wrap:anywhere; font:bold var(--nw-region-label-size,16px)/1.2 Georgia,serif; }
 .nw-atlas .nw-region-label { position:absolute; transform:translate(-50%,-50%); pointer-events:auto; min-height:0; padding:3px 6px; max-width:240px; border:1px solid #8c734f99; border-radius:3px; background:#fff1d1d9; color:#362817; font:bold var(--nw-region-label-size,16px)/1.2 Georgia,serif; box-shadow:0 1px 4px #0005; }
+.nw-captions { position:absolute; inset:0; z-index:3; pointer-events:none; container-type:inline-size; }
+.nw-captions span { position:absolute; white-space:pre; text-align:center; color:#fff; font-family:Georgia,serif; line-height:1.15; text-shadow:0 0 2px #1b130c,0 0 3px #1b130c,0 1px 4px #1b130c; }
 .nw-editing-region .nw-region-label,.nw-drawing .nw-region-label,.nw-fogging .nw-region-label,.nw-measuring .nw-region-label,.nw-placing .nw-region-label { pointer-events:none; opacity:.4; }
 .nw-region-picker { position:absolute; z-index:30; width:280px; max-width:85%; max-height:300px; overflow:auto; padding:10px; background:#f2e4c7; border:1px solid #92764c; border-radius:4px; box-shadow:0 4px 14px #0007; display:grid; gap:5px; font:13px/1.4 Arial,sans-serif; }
 .nw-region-picker>div { display:flex; align-items:center; gap:8px; }

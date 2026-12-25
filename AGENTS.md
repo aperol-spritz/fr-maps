@@ -69,7 +69,11 @@ the GM only: text shown to players passes `hideWiki` (`rich-text.mjs`).
 
 `layers.mjs` lists the cities and their layers; the window builds its city menu and
 levers from it. Place ids are unique across all data files: those of Baldur's Gate
-(`data/baldurs-gate.json`) start with `bg-`.
+(`data/baldurs-gate.json`) start with `bg-`, those of Everlund (`data/everlund.json`)
+with `ev-`. Each city has its own year (`cityYear`): Everlund is shown in 1479 DR, and no
+text may mention a later event. Its cards marked `authored` are the owner's own places and
+decisions; do not "correct" them to canon. Names of streets, bridges, gates and road signs
+without a card are in `captions.mjs`.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and
 existing assets; never use clobber on release recovery. Do not publish a tag,
