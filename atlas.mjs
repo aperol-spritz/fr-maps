@@ -16,7 +16,7 @@ import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
-import {playMarker} from './pin-media.mjs';
+import {stillMarker} from './pin-media.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
 import {canEditLocation,primaryGM} from './state.mjs';
 import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts,bundledPlaces} from './migration.mjs';
@@ -357,7 +357,7 @@ async function createAtlas() {
         if(place.asset) {
           const asset=document.createElement('img');asset.src=foundry.utils.getRoute(place.asset);asset.alt='';asset.draggable=false;
           asset.onload=()=>pin.classList.add('nw-asset');
-          asset.onerror=()=>{pin.classList.remove('nw-asset');asset.remove();};pin.append(asset);playMarker(pin,asset,asset.src);
+          asset.onerror=()=>{pin.classList.remove('nw-asset');asset.remove();};pin.append(asset);stillMarker(pin,asset,asset.src);
         }
         pin.setAttribute('aria-label',name);showTooltip(pin,place);
         if(game.user.isGM) {

@@ -95,10 +95,12 @@ try {
     await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');
     await page.waitForFunction(ids=>ids.every(id=>{const img=document.querySelector(`.nw-pin[data-place="${id}"] img`);return img?.complete&&img.naturalWidth>0;}),pinSources.map(p=>p.id));
     for(const source of pinSources)assert.ok((await page.locator(`.nw-pin[data-place="${source.id}"] img`).getAttribute('src')).endsWith(source.asset));
-    // Small copies of the frames play on the map; the original shows on hover.
-    await page.waitForFunction(ids=>ids.every(id=>document.querySelector(`.nw-pin[data-place="${id}"].nw-animated>canvas`)?.width<=128),pinSources.map(p=>p.id));
+    // The first frame stands still on the map; the original plays on hover.
+    await page.waitForFunction(ids=>ids.every(id=>document.querySelector(`.nw-pin[data-place="${id}"].nw-animated>canvas`)?.width<=192),pinSources.map(p=>p.id));
     const animated=page.locator('.nw-pin.nw-animated').first(),still=()=>animated.evaluate(pin=>['img','canvas'].map(tag=>getComputedStyle(pin.querySelector(tag)).display));
-    assert.deepEqual(await still(),['none','block']);await animated.hover();assert.deepEqual(await still(),['block','none']);await page.locator('.nw-atlas nav').hover();
+    assert.deepEqual(await still(),['none','block']);
+    const pixels=()=>animated.locator('canvas').evaluate(canvas=>canvas.toDataURL()),first=await pixels();await delay(1200);assert.equal(await pixels(),first,'A marker stands still until it is hovered');
+    await animated.hover();assert.deepEqual(await still(),['block','none']);await page.locator('.nw-atlas nav').hover();
     const portablePlaces=JSON.parse(Buffer.from(entries['data/places.json']).toString());
     for(const source of portablePlaces.filter(p=>['knowledge','mask','chasm-rift'].includes(p.id))) {
       const position=await page.locator(`.nw-pin[data-place="${source.id}"]`).evaluate(el=>[parseFloat(el.style.left),parseFloat(el.style.top)]);
