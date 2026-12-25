@@ -20,6 +20,8 @@ import {playwright} from '../../gem/tools/integration/server.mjs';
 
 const ID='gem-maps',OLD='neverwinter-atlas',MAP='modules/gem-maps/assets/neverwinter.webp',OLD_MAP='modules/neverwinter-atlas/assets/neverwinter.webp';
 const OWN='oldWorkshop00001';
+// Areas that gained a marker in 0.37.1; they had none to move before.
+const MARKED=['fisher','pirates-skyhold'];
 const OLD_TEXT='Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.';
 const synthetic=[
   {key:OLD+'.atlasState',value:JSON.stringify({version:7,maps:{[OLD_MAP]:{color:'#123456',size:30,ownership:{default:2},calibration:{a:[0,0],b:[10,0],feet:500},points:{
@@ -97,7 +99,7 @@ try {
     assert.deepEqual(Object.keys(actual.points).sort(),[...new Set([...Object.keys(state.points),...(map===MAP?[ownId,...Object.keys(first.reference)]:[])])].sort());
     for(const [id,point]of Object.entries(state.points)){
       const page=actual.points[id];
-      for(const field of ['x','y','asset','shape','category','en','regionLabel','regionOrder'])if(point[field]!==undefined)assert.deepEqual(page[field],point[field],id+'.'+field);
+      for(const field of ['x','y','asset','shape','category','en','regionLabel','regionOrder'])if(point[field]!==undefined && !(point.territoryOnly && MARKED.includes(id) && ['x','y'].includes(field)))assert.deepEqual(page[field],point[field],id+'.'+field);
       for(const field of ['color','size'])assert.equal(page[field] ?? null,point[field] ?? null,id+'.'+field);
       assert.deepEqual(page.ownership,point.ownership,id+' access');
       for(const language of ['ru','uk']){

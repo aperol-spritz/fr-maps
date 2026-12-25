@@ -89,6 +89,8 @@ export function syncTerritoryDefaults(base,map) {
       if(source.id==='chasm' && record.en==='The Chasm' && record.ru?.name==='Запечатанный Разлом' && record.uk?.name==='Запечатаний Розлом') {
         record.en=source.en;record.ru.name=source.ru.name;record.uk.name=source.uk.name;changed=true;
       }
+      // An area that gains a marker has never had one to move, so it takes the module's spot.
+      if(source.keepMarker && !record.keepMarker && (record.x!==source.x||record.y!==source.y)){record.x=source.x;record.y=source.y;changed=true;}
       for(const field of ['territoryOnly','keepMarker','omitEnglish'])if(record[field]!==Boolean(source[field])){record[field]=Boolean(source[field]);changed=true;}
       if(source.shape && record.shape===undefined){record.shape=copy(source.shape);changed=true;}
     }

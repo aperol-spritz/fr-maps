@@ -111,8 +111,9 @@ export function configureMap(viewport, stage, image, output, saved) {
   const changed=()=>{if(notification)return;notification=requestAnimationFrame(()=>{notification=null;viewport.dispatchEvent(new CustomEvent('nw-view-change'));});};
   function refreshPins(){
     for(const pin of stage.querySelectorAll('.nw-pin')) {
-      const base=Number(pin.dataset.baseSize) || 34;
-      pin.style.setProperty('--nw-pin-size',Math.max(12,Math.min(100,base*Math.pow(zoom,.6)))+'px');
+      // Whole pixels: a small zoom step leaves most markers as they are.
+      const base=Number(pin.dataset.baseSize) || 34,size=Math.round(Math.max(12,Math.min(100,base*Math.pow(zoom,.6))))+'px';
+      if(pin.style.getPropertyValue('--nw-pin-size')!==size)pin.style.setProperty('--nw-pin-size',size);
     }
   }
   function positionAt(clientX,clientY) {
@@ -126,11 +127,12 @@ export function configureMap(viewport, stage, image, output, saved) {
     const spaceWidth=Math.max(width,viewport.clientWidth), spaceHeight=Math.max(height,viewport.clientHeight);
     Object.assign(space.style,{width:spaceWidth+'px',height:spaceHeight+'px'});
     Object.assign(stage.style,{width:width+'px',height:height+'px',left:(spaceWidth-width)/2+'px',top:(spaceHeight-height)/2+'px'});
+    // Marker sizes go before the first measurement, so one layout is enough.
+    refreshPins();
     viewport.scrollLeft=stage.offsetLeft+anchor[0]*width-screen[0];
     viewport.scrollTop=stage.offsetTop+anchor[1]*height-screen[1];
     center=positionAt(viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
     output.textContent=Math.round(zoom*100)+'%';
-    refreshPins();
     ready=true;
     changed();
   }
@@ -143,10 +145,14 @@ export function configureMap(viewport, stage, image, output, saved) {
     zoom=Math.max(.5,Math.min(6,value));
     layout(anchor,[x-rect.left,y-rect.top]);
   }
+  let wheel=null,wheelFrame=null;
+  function applyWheel(){wheelFrame=null;if(!wheel)return;const {factor,x,y}=wheel;wheel=null;changeZoom(zoom*factor,x,y);}
   viewport.addEventListener('wheel',event=>{
     event.preventDefault();
     event.stopPropagation();
-    changeZoom(zoom*Math.exp(-Math.max(-200,Math.min(200,event.deltaY))*.002),event.clientX,event.clientY);
+    // Several wheel events may arrive within one frame; the map is laid out once.
+    wheel={factor:(wheel?.factor ?? 1)*Math.exp(-Math.max(-200,Math.min(200,event.deltaY))*.002),x:event.clientX,y:event.clientY};
+    wheelFrame ??= requestAnimationFrame(applyWheel);
   },{passive:false});
   viewport.onpointerdown=event=>{
     if(event.button!==0 || event.target.closest('button') || ['nw-placing','nw-drawing','nw-fogging','nw-editing-region','nw-measuring'].some(name=>viewport.classList.contains(name))) return;
@@ -200,6 +206,6 @@ export function configureMap(viewport, stage, image, output, saved) {
       layout(view.center);
     },
     point:(x,y)=>positionAt(x,y).map(v=>v*100),
-    destroy:()=>{observer.disconnect();if(notification)cancelAnimationFrame(notification);}
+    destroy:()=>{observer.disconnect();if(notification)cancelAnimationFrame(notification);if(wheelFrame)cancelAnimationFrame(wheelFrame);}
   };
 }

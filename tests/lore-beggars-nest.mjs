@@ -17,8 +17,8 @@ export async function beggarsNestLore(page,report){
     return {pins:pins.sort(),areas:areas.sort(),expectedPins:expectedPins.sort(),expectedAreas:expectedAreas.sort(),unrepresented:source.filter(p=>!pins.includes(p.id)&&!areas.includes(p.id)).map(p=>p.id)};
   });
   assert.deepEqual(coverage.pins,coverage.expectedPins);assert.deepEqual(coverage.areas,coverage.expectedAreas);
-  assert.equal(coverage.pins.length,89);assert.equal(coverage.areas.length,12);assert.deepEqual(coverage.unrepresented,[]);
-  report.mapCoverage={locations:101,pins:89,territories:12,pinIds:coverage.pins,territoryIds:coverage.areas,unrepresented:[],scope:'Bundled Neverwinter defaults, GM, no search/category filter, regions enabled; does not audit an existing campaign world.'};
+  assert.equal(coverage.pins.length,91);assert.equal(coverage.areas.length,12);assert.deepEqual(coverage.unrepresented,[]);
+  report.mapCoverage={locations:101,pins:91,territories:12,pinIds:coverage.pins,territoryIds:coverage.areas,unrepresented:[],scope:'Bundled Neverwinter defaults, GM, no search/category filter, regions enabled; does not audit an existing campaign world.'};
   for(const language of ['ru','uk']){
     await atlas.locator(`[data-lang="${language}"]`).click();
     for(const alias of ["Beggar's Nest",'Beggar’s Nest','Гнездо нищих','Гніздо жебраків']){
@@ -48,5 +48,5 @@ export async function beggarsNestLore(page,report){
   }
   await page.evaluate(async()=>{for(const app of foundry.applications.instances.values())if(app.document?.documentName==='JournalEntry')await app.close();});
   await atlas.locator('[data-close]').click();
-  report.checks.push('all-101-locations-render-as-89-pins-and-12-territories','Beggars-Nest-four-aliases-open-existing-Chasm-RU-UA','historical-academy-inn-and-paupers-links-navigate','Chasm-territory-opens-historical-summary-and-UK-journal','Beggars-Nest-and-paupers-remain-distinct-in-both-journals');
+  report.checks.push('all-101-locations-render-as-91-pins-and-12-territories','Beggars-Nest-four-aliases-open-existing-Chasm-RU-UA','historical-academy-inn-and-paupers-links-navigate','Chasm-territory-opens-historical-summary-and-UK-journal','Beggars-Nest-and-paupers-remain-distinct-in-both-journals');
 }

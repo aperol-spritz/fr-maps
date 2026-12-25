@@ -2513,8 +2513,8 @@
     "id": "fisher",
     "en": "Fisher’s Float",
     "category": "landmark",
-    "x": 4.9375,
-    "y": 89.22872340425532,
+    "x": 5.4,
+    "y": 92,
     "article": "Fisher%27s_Float",
     "aliases": [],
     "ru": {
@@ -2719,7 +2719,8 @@
         "url": "https://forgottenrealms.fandom.com/wiki/Second_Sundering",
         "label": "Second Sundering — судьба летающих островов"
       }
-    ]
+    ],
+    "keepMarker": true
   },
   {
     "id": "wall",
@@ -3540,8 +3541,8 @@
     "id": "pirates-skyhold",
     "en": "Pirates' Skyhold",
     "category": "landmark",
-    "x": 6.5,
-    "y": 9.2,
+    "x": 7.3,
+    "y": 7.6,
     "article": "Pirates%27_Skyhold",
     "aliases": [
       "Остров пиратов",
@@ -3773,7 +3774,8 @@
         "url": "https://forgottenrealms.fandom.com/wiki/Second_Sundering",
         "label": "Second Sundering — судьба летающих островов"
       }
-    ]
+    ],
+    "keepMarker": true
   },
   {
     "id": "merchant-square",

@@ -111,6 +111,22 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   assert.equal(await view.locator('section.secret').count(),0,'Secrets stay hidden');assert.equal(await view.locator('.nw-gm-notes,[data-open-reference],[data-point-settings]').count(),0);
   await view.locator('[data-open-journal]').click();const reader=player.locator('.nw-public-reader');await reader.locator('.nw-rich-text',{hasText:'капитана'}).waitFor();await shot(player,'player-reader');
   report.checks.push('player-sees-only-published-location-without-secrets');
+  // Islands are areas with a marker, in worlds made before the markers too.
+  const islands=await state(gm);for(const [id,x,y] of [['fisher',5.4,92],['pirates-skyhold',7.3,7.6]]) {
+    assert.deepEqual([islands.points[id].keepMarker,islands.points[id].x,islands.points[id].y],[true,x,y],id);assert.equal(await pin(gm,id).count(),1,id+' marker');
+  }
+  if(process.env.ATLAS_SCREENSHOTS)await gm.locator('.nw-atlas').screenshot({path:`${process.env.ATLAS_SCREENSHOTS}/islands.png`});
+  report.checks.push('island-markers-reach-existing-worlds');
+  // The launcher sits with the scenes; a player has no scenes tab and keeps it in the journals.
+  for(const [client,tab,other] of [[gm,'scenes','journal'],[player,'journal',null]]) {
+    await client.locator(`#sidebar-tabs [data-tab="${tab}"]`).click();const button=client.locator(`#${tab} .nw-launch`);await button.waitFor();await client.waitForTimeout(400);
+    assert.equal(await client.locator('#sidebar .nw-launch').count(),1);if(other)assert.equal(await client.locator(`#${other} .nw-launch`).count(),0);
+    const [box,side,native]=await Promise.all([button.boundingBox(),client.locator(`#${tab}`).boundingBox(),client.locator(`#${tab} .create-entry`).boundingBox().catch(()=>null)]);
+    assert.ok(box.x-side.x>=8&&side.x+side.width-box.x-box.width>=8&&box.width<=side.width*.6,'Launcher keeps clear of the edges');
+    if(native)assert.ok(Math.abs(native.height-box.height)<2,'Launcher is as tall as the native buttons');
+    if(process.env.ATLAS_SCREENSHOTS)await client.screenshot({path:`${process.env.ATLAS_SCREENSHOTS}/launch-${tab}.png`,clip:{x:side.x-60,y:side.y,width:side.width+60,height:260}});
+  }
+  report.checks.push('launcher-in-scenes-for-gm-and-journals-for-player');
   // Foundry refuses a change by a player who only views the page.
   assert.equal(await player.evaluate(async({MAP,shown})=>{const page=(await import('/modules/gem-maps/storage.mjs')).locationPage(MAP,shown);return page.update({name:'Взлом'}).then(()=>'saved',()=>'refused');},{MAP,shown}),'refused');
   assert.notEqual((await pageOf(gm,shown)).name,'Взлом');

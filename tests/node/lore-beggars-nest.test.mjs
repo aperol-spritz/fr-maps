@@ -33,5 +33,5 @@ test('every canonical city record has a valid default map representation without
     if(p.keepMarker||!(p.area||p.territoryOnly||area))pins.push(p.id);
     assert.ok(pins.includes(p.id)||areas.includes(p.id),p.id+' has no default map representation');
   }
-  assert.equal(pins.length,89);assert.equal(areas.length,12);assert.equal(new Set([...pins,...areas]).size,101);
+  assert.equal(pins.length,91);assert.equal(areas.length,12);assert.equal(new Set([...pins,...areas]).size,101);
 });

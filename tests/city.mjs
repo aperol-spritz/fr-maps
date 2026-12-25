@@ -33,15 +33,15 @@ try {
   await page.waitForFunction(()=>game.ready && game.modules.get('gem-maps')?.active);
   await guard(page,server);
   assert.deepEqual(await page.evaluate(()=>game.modules.filter(m=>m.active).map(m=>m.id)),['gem-maps']);
-  await page.locator('[data-tab="journal"][data-action], #sidebar-tabs [data-tab="journal"],button[data-tab="journal"]').first().click();
+  await page.locator('[data-tab="scenes"][data-action], #sidebar-tabs [data-tab="scenes"],button[data-tab="scenes"]').first().click();
   await page.locator('body').click({position:{x:500,y:20}});
   await page.keyboard.press('KeyM');
   const atlas=page.locator('.nw-atlas');
   await atlas.waitFor();
   assert.ok((await page.locator('.nw-launch:visible').first().boundingBox()).height<=32,'Compact launcher');
   await page.waitForFunction(()=>document.querySelector('.nw-stage img')?.naturalWidth===3200 && document.querySelector('.nw-stage img')?.naturalHeight===2256);
-  assert.equal(await atlas.locator('.nw-pin:visible').count(),89);
-  report.checks.push('standalone-local-map-89-pins-12-territories','key-m-opens-atlas');
+  assert.equal(await atlas.locator('.nw-pin:visible').count(),91);
+  report.checks.push('standalone-local-map-91-pins-12-territories','key-m-opens-atlas');
   await territoriesFlow(page,report);
   const riverReference=JSON.parse(await fs.readFile(new URL('../data/river-default-source.json',import.meta.url)));
   const riverPoints=await atlas.locator('[data-zone=river]').getAttribute('points');
@@ -120,7 +120,7 @@ try {
       assert.equal(await page.evaluate(async links=>(await Promise.all(links.map(link=>fromUuid(link)))).every(Boolean),links),true,'Journal cross-links resolve');
     }
   }
-  report.content={expected:{languages:['ru','uk'],pagesPerLanguage:101,pins:89},actual:{languages:docs.map(j=>j.language).sort(),pageCounts:docs.map(j=>j.pages.length),pins:await atlas.locator('.nw-pin').count()}};
+  report.content={expected:{languages:['ru','uk'],pagesPerLanguage:101,pins:91},actual:{languages:docs.map(j=>j.language).sort(),pageCounts:docs.map(j=>j.pages.length),pins:await atlas.locator('.nw-pin').count()}};
   report.hotkey={expected:'KeyM',actual:await page.evaluate(()=>game.keybindings.get('gem-maps','openAtlas')[0].key)};
   assert.equal(report.hotkey.actual,report.hotkey.expected);
   report.checks.push('101-pages-per-language','journal-source-links','journal-related-uuid-links','journal-period-labels');
@@ -178,7 +178,7 @@ try {
   await page.locator('body').click({position:{x:500,y:20}});
   await page.keyboard.press('KeyM');
   await atlas.locator('[data-place="dannar"]').waitFor();
-  assert.equal(await atlas.locator('.nw-pin').count(),89);
+  assert.equal(await atlas.locator('.nw-pin').count(),91);
   await atlas.locator('[data-category]').selectOption('shop');
   assert.equal(await atlas.locator('nav button').count(),10);
   await atlas.locator('[data-category]').selectOption('service');
@@ -386,7 +386,7 @@ try {
   await atlas.locator('[data-close]').click();
   await page.reload();
   await page.waitForFunction(()=>game.ready);
-  await page.locator('#sidebar-tabs [data-tab="journal"]').click();
+  await page.locator('#sidebar-tabs [data-tab="scenes"]').click();
   await page.locator('.nw-launch:visible').first().click();
   await atlas.locator('.nw-custom').waitFor();
   await atlas.locator('.nw-custom').click();

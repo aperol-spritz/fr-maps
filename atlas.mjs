@@ -16,6 +16,7 @@ import {showText,forgetTexts} from './rich-text.mjs';
 import {renderTerritories,renderDrawings,draggablePin,drawingTools} from './map-art.mjs';
 import {regionEditor,ruler} from './geometry.mjs';
 import {inViewport} from './viewport.mjs';
+import {playMarker} from './pin-media.mjs';
 import {registerCharacters,characterTools,renderCharacters,changeCharacter} from './characters.mjs';
 import {canEditLocation,primaryGM} from './state.mjs';
 import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts,bundledPlaces} from './migration.mjs';
@@ -315,7 +316,7 @@ async function createAtlas() {
         if(place.asset) {
           const asset=document.createElement('img');asset.src=foundry.utils.getRoute(place.asset);asset.alt='';asset.draggable=false;
           asset.onload=()=>pin.classList.add('nw-asset');
-          asset.onerror=()=>{pin.classList.remove('nw-asset');asset.remove();};pin.append(asset);
+          asset.onerror=()=>{pin.classList.remove('nw-asset');asset.remove();};pin.append(asset);playMarker(pin,asset,asset.src);
         }
         pin.setAttribute('aria-label',name);showTooltip(pin,place);
         if(game.user.isGM) {
@@ -416,7 +417,9 @@ async function createAtlas() {
     if(!inFrame.length)nav.textContent=language==='uk'?'У цій області локацій немає':'В этой области локаций нет';
     count.textContent=global?(language==='uk'?'Пошук на всій мапі: ':'Поиск по всей карте: ')+inFrame.length:(language==='uk'?'У кадрі: ':'В кадре: ')+inFrame.length+' / '+listed.length;
   }
-  viewport.addEventListener('nw-view-change',()=>{refreshList();measure?.refresh();});
+  // The list follows the visible part of the map once the movement ends.
+  let listTimer=null;
+  viewport.addEventListener('nw-view-change',()=>{measure?.refresh();clearTimeout(listTimer);listTimer=setTimeout(()=>{if(viewport.isConnected)refreshList();},120);});
   viewport.addEventListener('nw-redraw',render);
   el.querySelectorAll('[data-lang]').forEach(button=>button.onclick=async()=>{
     language=button.dataset.lang;render();await game.settings.set(ID,'language',language);refreshJournals();applyDesign(el.dataset.design);measure?.refresh();
@@ -553,21 +556,27 @@ Hooks.once('ready',()=>{
     return true;
   }).catch(error=>{console.error(ID,error);ui.notifications.error('GEM — Maps: '+error.message);return false;});
 });
-const journalRoots=new Set();
+const launchRoots=new Set();
 function launchButton(element) {
-  element.querySelector('.nw-launch')?.remove();
+  element.querySelector('.nw-launch-row')?.remove();
   if(!layerIds.some(id=>canViewMap(layerMap(id)))) return;
   const button=document.createElement('button');
   button.type='button';button.className='nw-launch';
   button.innerHTML='<i class="fas fa-map"></i> GEM — Maps';
   button.onclick=openAtlas;
-  (element.querySelector('.directory-header') || element).prepend(button);
+  // A row of its own under the native buttons keeps their size and margins.
+  const row=document.createElement('div');row.className='header-actions action-buttons flexrow nw-launch-row';row.append(button);
+  const actions=element.querySelector('.directory-header .header-actions');
+  if(actions)actions.after(row);else (element.querySelector('.directory-header') || element).prepend(row);
 }
-Hooks.on('renderJournalDirectory',(app,element)=>{journalRoots.add(element);launchButton(element);});
+// Foundry shows the scenes only to the GM; players find the button in the journals.
+for(const [hook,forGM] of [['renderSceneDirectory',true],['renderJournalDirectory',false]])Hooks.on(hook,(app,element)=>{
+  if(game.user.isGM===forGM){launchRoots.add(element);launchButton(element);}
+});
 // The button follows access to the maps, which live in journals and settings.
 function refreshLaunchButtons() {
-  for(const element of journalRoots) {
-    if(element.isConnected) launchButton(element);else journalRoots.delete(element);
+  for(const element of launchRoots) {
+    if(element.isConnected) launchButton(element);else launchRoots.delete(element);
   }
 }
 for(const hook of ['createSetting','updateSetting'])Hooks.on(hook,setting=>{if(setting.key.startsWith(ID+'.'))refreshLaunchButtons();});
