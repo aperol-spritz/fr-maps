@@ -67,6 +67,10 @@ the map flag; whatever the players' window draws or lists must respect
 the GM only: text shown to players passes `hideWiki` (`rich-text.mjs`).
 `tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
+`layers.mjs` lists the cities and their layers; the window builds its city menu and
+levers from it. Place ids are unique across all data files: those of Baldur's Gate
+(`data/baldurs-gate.json`) start with `bg-`.
+
 Read `docs/releases.md` before changing release automation. Preserve notes and
 existing assets; never use clobber on release recovery. Do not publish a tag,
 GitHub release or Foundry listing without explicit user authorization.

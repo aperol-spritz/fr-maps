@@ -1,7 +1,7 @@
 import {ID} from './id.mjs';
 import {groupedPlaces} from './list-groups.mjs';
 import {unrollAtlas} from './unroll.mjs';
-import {layerIds,currentLayer,layerMap,layerName,bundledMaps} from './layers.mjs';
+import {layerIds,cityIds,currentLayer,layerMap,layerName,layerHint,layerIcon,layerCity,cityLayers,cityName,cityEntry,bundledMaps} from './layers.mjs';
 import {watchUI,tr,confirmUI} from './i18n.mjs';
 import {configureWindow,configureMap,showFloatingDialog} from './window.mjs';
 import {editPoint} from './custom-points.mjs';
@@ -21,8 +21,8 @@ import {registerCharacters,characterTools,renderCharacters,changeCharacter} from
 import {canEditLocation,primaryGM} from './state.mjs';
 import {migrateClient,migrateWorld,migrateStorage,migrateLegacy,syncReferenceTexts,bundledPlaces} from './migration.mjs';
 const labels={
-  ru:{title:'Невервинтер (Neverwinter)',search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
-  uk:{title:'Невервінтер (Neverwinter)',search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
+  ru:{search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
+  uk:{search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
 };
 const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake'};
 labels.ru.district='Районы';
@@ -37,6 +37,7 @@ const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAl
 // The undercity is crowded: its captions leave the English name to the tooltip, list and card.
 const captionFor=(place,language)=>currentLayer()==='underground'?place[language].name:nameFor(place,language);
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
+const cityTarget=city=>cityEntry(city,game.settings.get(ID,'cityLayers')[city],id=>canViewMap(layerMap(id)));
 let atlas,loading,migrated=Promise.resolve(true);
 const TYPING='input, textarea, select, [contenteditable="true"], prose-mirror';
 const isOpenKey=event=>game.keybindings.get(ID,'openAtlas').some(binding=>{
@@ -57,7 +58,7 @@ async function createAtlas() {
   forgetTexts();
   let basePlaces=[];
   if(game.user.isGM)basePlaces=[...(await bundledPlaces()).values()];
-  const layerId=currentLayer(),baseMap=mapPath(),bundledMap=bundledMaps[layerId];
+  const layerId=currentLayer(),cityId=layerCity(layerId),baseMap=mapPath(),bundledMap=bundledMaps[layerId];
   basePlaces=basePlaces.filter(place=>(place.layer ?? 'city')===layerId);
   if(game.user.isGM) {
     await migrateLegacy();
@@ -72,7 +73,33 @@ async function createAtlas() {
     <aside><input type="search"><select data-category></select><select data-period-filter></select><div class="nw-sidebar-tools"><button data-back></button><button data-add></button></div><article></article><nav></nav></aside></div>
     <footer><small></small><div><button data-zoom="-1" aria-label="−">−</button><output>100%</output><button data-zoom="1" aria-label="+">+</button></div></footer><span class="nw-resize"></span><div class="nw-tooltip" role="tooltip" hidden></div>`;
   const rail=document.createElement('div');rail.className='nw-layer-switch';rail.setAttribute('role','group');el.querySelector('.nw-body').prepend(rail);
-  for(const id of layerIds){const button=document.createElement('button');button.type='button';button.dataset.layer=id;button.innerHTML='<span class="nw-lever-dot"><i class="fas fa-'+({evernight:'moon',city:'sun',underground:'dungeon'}[id])+'" aria-hidden="true"></i></span><span data-layer-name></span>';rail.append(button);button.onclick=async()=>{if(id===layerId)return;if(regions?.active() || document.querySelector('.nw-point-editor[open]')){ui.notifications.warn(tr('Завершите или закройте редактор перед сменой карты'));return;}if(!canViewMap(layerMap(id)))return;await new Promise(resolve=>{el.addEventListener('close',resolve,{once:true});el.close();});await game.settings.set(ID,'activeLayer',id);await openAtlas();};}
+  async function changeLayer(id) {
+    if(!id || id===layerId || !canViewMap(layerMap(id)))return;
+    if(regions?.active() || document.querySelector('.nw-point-editor[open]')){ui.notifications.warn(tr('Завершите или закройте редактор перед сменой карты'));return;}
+    await new Promise(resolve=>{el.addEventListener('close',resolve,{once:true});el.close();});
+    await game.settings.set(ID,'cityLayers',{...game.settings.get(ID,'cityLayers'),[cityId]:layerId});
+    await game.settings.set(ID,'activeLayer',id);
+    await openAtlas();
+  }
+  for(const id of cityLayers(cityId)) {
+    const button=document.createElement('button');button.type='button';button.dataset.layer=id;
+    button.innerHTML='<span class="nw-lever-dot"><i class="fas fa-'+layerIcon(id)+'" aria-hidden="true"></i></span><span data-layer-name></span>';
+    button.onclick=()=>changeLayer(id);rail.append(button);
+  }
+  rail.hidden=rail.childElementCount<2;
+  // The cities the user may open; with a single one there is nothing to choose.
+  const cityMenu=document.createElement('details');cityMenu.className='nw-city-tools';
+  cityMenu.innerHTML='<summary><i class="fas fa-city" aria-hidden="true"></i><span data-city-name></span><i class="fas fa-caret-down" aria-hidden="true"></i></summary><div></div>';
+  for(const id of cityIds) {
+    const button=document.createElement('button');button.type='button';button.dataset.city=id;
+    button.onclick=()=>{cityMenu.open=false;if(id!==cityId)changeLayer(cityTarget(id));};
+    cityMenu.querySelector('div').append(button);
+  }
+  el.querySelector('.nw-tools').prepend(cityMenu);
+  cityMenu.addEventListener('keydown',event=>{if(event.key==='Escape' && cityMenu.open){event.preventDefault();event.stopPropagation();cityMenu.open=false;cityMenu.querySelector('summary').focus({preventScroll:true});}});
+  const dismissCities=event=>{if(!cityMenu.contains(event.target))cityMenu.open=false;};
+  document.addEventListener('pointerdown',dismissCities,true);
+  el.addEventListener('close',()=>document.removeEventListener('pointerdown',dismissCities,true),{once:true});
   const manager=document.createElement('dialog');manager.className='nw-point-editor nw-territory-manager';
   const sidebarButton=document.createElement('button');sidebarButton.dataset.sidebar='';sidebarButton.setAttribute('aria-label','Скрыть панель');sidebarButton.innerHTML='<i class="fas fa-sidebar"></i>';el.querySelector('aside').before(sidebarButton);
   const characterButton=document.createElement('button');characterButton.dataset.characters='';characterButton.title='Персонажи';characterButton.innerHTML='<i class="fas fa-users"></i>';el.querySelector('[data-settings]').before(characterButton);
@@ -267,7 +294,20 @@ async function createAtlas() {
     find('.nw-drawing-tools').hidden=!game.user.isGM;find('.nw-fog-tools').hidden=!game.user.isGM;
     find('.nw-territory-tools').hidden=!game.user.isGM;
     const title=layerName(layerId,language);find('h2').textContent=title;img.alt=title;
-    for(const button of rail.querySelectorAll('button')){const id=button.dataset.layer;button.disabled=!canViewMap(layerMap(id));button.setAttribute('aria-pressed',String(id===layerId));button.querySelector('[data-layer-name]').textContent=layerName(id,language);button.setAttribute('aria-label',layerName(id,language));button.title=layerName(id,language)+' · '+(id==='evernight'?(language==='uk'?'Інший план: Тіньопад':'Другой план: Шадоуфелл'):id==='underground'?(language==='uk'?'Нижній рівень':'Нижний уровень'):title);}
+    for(const button of rail.querySelectorAll('button')) {
+      const id=button.dataset.layer,name=layerName(id,language);
+      button.disabled=!canViewMap(layerMap(id));button.setAttribute('aria-pressed',String(id===layerId));
+      button.querySelector('[data-layer-name]').textContent=name;button.setAttribute('aria-label',name);
+      button.title=name+' · '+(layerHint(id,language) ?? title);
+    }
+    const openCities=cityIds.filter(id=>id===cityId || cityTarget(id)),cityHint=language==='uk'?'Вибрати місто':'Выбрать город';
+    cityMenu.hidden=openCities.length<2;
+    cityMenu.querySelector('[data-city-name]').textContent=cityName(cityId,language);
+    cityMenu.querySelector('summary').title=cityHint;cityMenu.querySelector('summary').setAttribute('aria-label',cityHint+': '+cityName(cityId,language));
+    for(const button of cityMenu.querySelectorAll('[data-city]')) {
+      const id=button.dataset.city;button.hidden=!openCities.includes(id);
+      button.textContent=cityName(id,language);button.setAttribute('aria-pressed',String(id===cityId));
+    }
     find('footer small').textContent=placing ? t.place : title+' · 1492 ЛД';
     input.placeholder=t.search;input.setAttribute('aria-label',t.search);
     for(const [selector,label] of [['[data-close]',t.close],['[data-maximize]',t.maximize],['.nw-resize',t.resize]]) find(selector).setAttribute('aria-label',label);
@@ -523,7 +563,7 @@ Hooks.once('init',()=>{
   registerState();
   registerCharacters();
   registerJournalView();
-  for(const [key,type,value] of [['activeLayer',String,'city'],['layerViews',Object,{}],['language',String,'ru'],['design',String,'classic'],['window',Object,{}],['view',Object,{}],['sidebarCollapsed',Boolean,false],['rulerPreferences',Object,{}]]) {
+  for(const [key,type,value] of [['activeLayer',String,'city'],['layerViews',Object,{}],['cityLayers',Object,{}],['language',String,'ru'],['design',String,'classic'],['window',Object,{}],['view',Object,{}],['sidebarCollapsed',Boolean,false],['rulerPreferences',Object,{}]]) {
     game.settings.register(ID,key,{scope:'client',config:false,type,default:value});
   }
   game.keybindings.register(ID,'openAtlas',{
@@ -546,7 +586,7 @@ Hooks.once('init',()=>{
 
   game.settings.register(ID,'periodFilter',{scope:'client',config:false,type:String,default:'all'});
   game.settings.register(ID,'controlIds',{scope:'world',config:false,type:Object,default:{}});
-  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
+  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий'],['baldursGateMap','Карта Врат Балдура']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
 Hooks.once('ready',()=>{

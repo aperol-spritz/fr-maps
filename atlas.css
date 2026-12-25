@@ -294,3 +294,8 @@
 .nw-journal-extra [data-location-notes]>h3 button { flex:none; }
 .nw-journal-related { font-size:.9em; }
 .journal-entry .toc .nw-notes-row { display:none !important; }
+.nw-tools .nw-city-tools summary { display:flex; align-items:center; gap:7px; width:auto; height:30px; padding:0 9px; white-space:nowrap; }
+.nw-tools .nw-city-tools>div { right:auto; left:0; min-width:180px; display:grid; gap:4px; padding:8px; }
+.nw-tools .nw-city-tools [data-city] { width:100%; padding:7px 9px; text-align:left; }
+.nw-tools .nw-city-tools [data-city][aria-pressed=true] { color:#fff5df; background:#68452a; }
+.nw-city-tools[hidden],.nw-city-tools [hidden],.nw-layer-switch[hidden] { display:none; }

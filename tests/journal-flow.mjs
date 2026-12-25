@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fogFlow,otherOnM} from './fog-flow.mjs';
 import {undergroundFlow} from './underground-flow.mjs';
+import {cityFlow} from './city-flow.mjs';
 const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,OWN,renamedState}) {
   const state=page=>page.evaluate(async MAP=>(await import('/modules/gem-maps/state.mjs')).mapState(MAP),MAP);
@@ -185,6 +186,7 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   await gm.evaluate(async MAP=>(await import('/modules/gem-maps/state.mjs')).shareStroke(MAP,'saved',false),MAP);await player.locator('.nw-drawings [data-stroke=saved]').waitFor({state:'detached'});report.checks.push('published-drawings-follow-the-gm');
   await fogFlow({gm,player,shot,report});
   await undergroundFlow({gm,player,shot,report});
+  await cityFlow({gm,player,shot,report});
   // Another layer is another journal with its own locations and access.
   const EVER='modules/gem-maps/assets/evernight.jpg',journals=()=>gm.evaluate(()=>game.journal.filter(j=>j.flags['gem-maps']?.map).length),known=await journals();
   const existed=await gm.evaluate(EVER=>game.journal.some(j=>j.flags['gem-maps']?.map?.image===EVER),EVER);

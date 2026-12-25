@@ -12,6 +12,9 @@ The original map files and their visible author notices are preserved:
 - `assets/under-neverwinter.webp`: the undercity, drawn by code for this module on
   the same 3200x2256 sheet as the city map, which shows through as a pale
   background. No caption is painted on it: names are map captions and markers.
+- `assets/baldurs-gate.webp`: Baldur's Gate, drawn by code for this module
+  (`tools/baldurs-gate/`). The outline of the city follows its published map; the
+  houses and lanes are drawn at random. No caption is painted on it.
 - `assets/journals/pins/*.gif`: six user-uploaded animated location images,
   copied unchanged from the koban world's `neverwinter-icons` folder. Included
   in both language journals and as the atlas's default location pin images.
