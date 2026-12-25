@@ -1,4 +1,5 @@
 import {linkNames} from './wiki.mjs';
+import {cityYear,layerCity} from './layers.mjs';
 // Location records: conversion of plain reference texts and validation of
 // data that a page owner could have changed outside this module.
 export const categories=['landmark','temple','water','inn','district','shop','service'];
@@ -23,17 +24,17 @@ export function composeText(local,language) {
 // the wiki once. Texts written in the world are never linked.
 export const pageText=(place,language,seen)=>linkNames(composeText(place[language],language),language,seen,place.layer);
 const noteTitles={
-  ru:{history:'История',reconstruction:'Реконструкция для 1492'},
-  uk:{history:'Історія',reconstruction:'Реконструкція для 1492'}
+  ru:{history:'История',reconstruction:'Реконструкция для'},
+  uk:{history:'Історія',reconstruction:'Реконструкція для'}
 };
 export const noteParts=Object.keys(noteTitles.ru);
 // Reference notes for the GM, as prose: the history of the place and, where no
 // source tells, a reconstruction of how it stands in the year of play.
-export function composeNotes(local,language) {
+export function composeNotes(local,language,year=1492) {
   const notes=local?.gm;
   if(!notes)return '';
   return noteParts.filter(part=>typeof notes[part]==='string' && notes[part].trim()).map(part=>
-    '<p><strong>'+noteTitles[language][part]+'</strong></p>'+paragraphs(notes[part])).join('');
+    '<p><strong>'+noteTitles[language][part]+(part==='reconstruction'?' '+year:'')+'</strong></p>'+paragraphs(notes[part])).join('');
 }
 // Where the GM can read more about a bundled place.
 export function composeSources(sources,language) {
@@ -45,7 +46,7 @@ export function composeSources(sources,language) {
 export function guideText(place,language) {
   const other=language==='uk'?'ru':'uk',own=place?.[language]?.gm?language:other,seen=new Set();
   if(place?.[language])pageText(place,language,seen);
-  const notes=linkNames(composeNotes(place?.[own],language),own,seen,place?.layer);
+  const notes=linkNames(composeNotes(place?.[own],language,cityYear(layerCity(place?.layer ?? 'city'))),own,seen,place?.layer);
   return notes && notes+composeSources(place.sources,language);
 }
 // Reference texts are compared without markup and spacing: an editor may

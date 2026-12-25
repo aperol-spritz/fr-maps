@@ -14,11 +14,11 @@ const layers={
   'baldurs-gate':{city:'baldurs-gate',image:BALDURS_GATE_MAP,setting:'baldursGateMap',icon:'sun',ru:'Врата Балдура (Baldur’s Gate)',uk:'Брама Балдура (Baldur’s Gate)'},
   everlund:{city:'everlund',image:EVERLUND_MAP,setting:'everlundMap',icon:'sun',ru:'Эверлунд (Everlund)',uk:'Еверлунд (Everlund)'}
 };
-// `main` is the layer that opens first.
+// `main` is the layer that opens first, `year` the one its texts describe (DR).
 export const cities={
-  neverwinter:{main:'city',ru:'Невервинтер',uk:'Невервінтер'},
-  'baldurs-gate':{main:'baldurs-gate',ru:'Врата Балдура',uk:'Брама Балдура'},
-  everlund:{main:'everlund',ru:'Эверлунд',uk:'Еверлунд'}
+  neverwinter:{main:'city',year:1492,ru:'Невервинтер',uk:'Невервінтер'},
+  'baldurs-gate':{main:'baldurs-gate',year:1492,ru:'Врата Балдура',uk:'Брама Балдура'},
+  everlund:{main:'everlund',year:1479,ru:'Эверлунд',uk:'Еверлунд'}
 };
 export const layerIds=Object.keys(layers);
 export const cityIds=Object.keys(cities);
@@ -30,6 +30,7 @@ export const layerCity=id=>layers[id].city;
 export const layerIcon=id=>layers[id].icon;
 export const cityLayers=city=>layerIds.filter(id=>layers[id].city===city);
 export const cityName=(city,lang='ru')=>cities[city][lang==='uk'?'uk':'ru'];
+export const cityYear=city=>cities[city].year;
 export const layerName=(id,lang='ru')=>layers[id]?.[lang==='uk'?'uk':'ru'];
 export const layerHint=(id,lang='ru')=>layers[id].hint?.[lang==='uk'?'uk':'ru'];
 export const knownMap=map=>layerIds.some(id=>layerMap(id)===map);

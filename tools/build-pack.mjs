@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {linkNames} from '../wiki.mjs';
 import {defaultMaps} from '../defaults.mjs';
-import {bundledMaps,cityLayers,cityName} from '../layers.mjs';
+import {bundledMaps,cityLayers,cityName,cityYear} from '../layers.mjs';
 import {pageText,composeNotes,noteParts} from '../records.mjs';
 
 // One compendium per city. `key` keeps the identities of the books apart; the
@@ -44,7 +44,7 @@ for(const place of places) {
 const operations = [];
 for (const language of ['ru','uk']) {
   const journalId = stableId(prefix+language);
-  const journal = {_id:journalId,name:cityName(city,language)+' · 1492 ЛД',pages:[],flags:{'gem-maps':{language,mapDefaults:Object.entries(defaultMaps).filter(([map])=>maps.includes(map)).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
+  const journal = {_id:journalId,name:cityName(city,language)+' · '+cityYear(city)+' ЛД',pages:[],flags:{'gem-maps':{language,mapDefaults:Object.entries(defaultMaps).filter(([map])=>maps.includes(map)).map(([map,defaults])=>({map,...structuredClone(defaults)}))}}};
   for (const place of places) {
     const local = place[language];
     const id = stableId(prefix + language + '/' + place.id);
@@ -54,7 +54,7 @@ for (const language of ['ru','uk']) {
       const other=places.find(place=>place.id===key);
       return '@UUID[Compendium.gem-maps.'+name+'.JournalEntry.'+journalId+'.JournalEntryPage.'+stableId(prefix+language+'/'+key)+']{'+escape(other[language].name)+(other.omitEnglish?'':' ('+escape(other.en)+')')+'}';
     }).join(' · ');
-    const seen=new Set(),prose=pageText({layer:city,[language]:{lore:local.lore,description:local.description,services:local.services}},language,seen),guide=linkNames(composeNotes(local,language),language,seen,city);
+    const seen=new Set(),prose=pageText({layer:city,[language]:{lore:local.lore,description:local.description,services:local.services}},language,seen),guide=linkNames(composeNotes(local,language,cityYear(city)),language,seen,city);
     // The compendium is closed to players; a secret block also keeps the notes
     // hidden if the page is imported into a world and shared.
     const secret=guide ? '<section class="secret" id="secret-'+stableId('gm/'+language+'/'+place.id)+'"><h3>'+(language==='ru'?'Ведущему':'Ведучому')+'</h3>'+guide+'</section>' : '';
