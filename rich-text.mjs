@@ -2,6 +2,14 @@
 import {isBlank} from './records.mjs';
 const shown=new Map();
 export const forgetTexts=()=>shown.clear();
+// The wiki is the GM's reference: players read the same names without links.
+// Only the shown copy changes, the saved text keeps its links.
+const wiki='a[href*="//forgottenrealms.fandom.com/"]';
+export function hideWiki(root) {
+  if(game.user.isGM)return;
+  for(const link of root.querySelectorAll(wiki))link.closest('.nw-journal-notes p')?.remove();
+  for(const link of root.querySelectorAll(wiki))link.replaceWith(...link.childNodes);
+}
 // Enrichment is asynchronous. The last result is reused at once, so a redraw of
 // the map does not make the text blink.
 export async function showText(container,html,page,slot='') {
@@ -11,7 +19,9 @@ export async function showText(container,html,page,slot='') {
   if(last?.source===source){container.innerHTML=last.result;return;}
   const token=container.dataset.textToken=foundry.utils.randomID();
   // Page owners write this text: strip anything active before showing it.
-  const result=await foundry.applications.ux.TextEditor.implementation.enrichHTML(foundry.utils.cleanHTML(html),{secrets:owner,relativeTo:page});
+  const ready=document.createElement('template');
+  ready.innerHTML=await foundry.applications.ux.TextEditor.implementation.enrichHTML(foundry.utils.cleanHTML(html),{secrets:owner,relativeTo:page});
+  hideWiki(ready.content);const result=ready.innerHTML;
   shown.set(key,{source,result});
   if(container.dataset.textToken===token)container.innerHTML=result;
 }

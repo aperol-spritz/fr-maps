@@ -9,9 +9,9 @@ if a Foundry token is configured in the repository. No Foundry package
 registration or release token is needed for the current workflow. Users can
 install using the public GitHub manifest URL.
 
-The repository is private at the moment. The workflow then compares the uploaded
-files with authentication only, and the manifest URL does not work for Foundry
-until the repository is public.
+The repository is public since 2026-12-25, so the workflow also downloads the
+uploaded files without signing in. While a repository is private it compares them
+with authentication only, and the manifest URL does not work for Foundry.
 
 ## Repository and one-time setup
 

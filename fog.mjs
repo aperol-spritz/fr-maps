@@ -68,9 +68,11 @@ export function revealedPath(cells) {
   }
   return path;
 }
+// Every map starts covered; only a GM's own choice takes the fog off a map.
+const fogOf=map=>({enabled:true,cells:'',...mapSettingsOf(map).fog});
 export function fogState(map) {
-  const fog=mapSettingsOf(map).fog;
-  return fog?.enabled===true?{cells:decodeCells(fog.cells),key:fog.cells ?? ''}:null;
+  const fog=fogOf(map);
+  return fog.enabled===false?null:{cells:decodeCells(fog.cells),key:fog.cells ?? ''};
 }
 // What the current user may not see yet: nothing for the GM or without fog.
 export const playerFog=map=>game.user.isGM?null:fogState(map)?.cells ?? null;
@@ -109,7 +111,7 @@ function clipTerritories(stage,fog) {
 }
 export function setFog(map,change) {
   return updateMap(map,current=>{
-    const fog=current.fog={enabled:false,cells:'',...current.fog},next=change(fog);
+    const fog=current.fog={enabled:true,cells:'',...current.fog},next=change(fog);
     if(next===false)return false;
   });
 }
@@ -126,7 +128,7 @@ export function fogTools(stage,viewport,map,getMap,controls,history,onStart) {
   }
   // Every change remembers the previous fog, so one undo returns one stroke.
   const commit=(change)=>history.perform('fog',async()=>{
-    const before={enabled:false,cells:'',...mapSettingsOf(map).fog};let after;
+    const before=fogOf(map);let after;
     await setFog(map,fog=>{if(change(fog)===false)return false;after=fog.cells;});
     if(after===undefined || after===before.cells)return;
     return ()=>setFog(map,fog=>{
@@ -163,7 +165,7 @@ export function fogTools(stage,viewport,map,getMap,controls,history,onStart) {
         for(let i=1;i<way.length;i++)brushLine(saved,way[i-1],way[i],radius,reveal,ratio);
         const next=encodeCells(saved);if(next===fog.cells)return false;fog.cells=next;
       });}catch(error){fail(error);}
-      finally{canvas.dataset.key='';delete stage.dataset.gesture;stage.dispatchEvent(new CustomEvent('nw-redraw',{bubbles:true}));}
+      finally{delete canvas.dataset.key;delete stage.dataset.gesture;stage.dispatchEvent(new CustomEvent('nw-redraw',{bubbles:true}));}
     };
     cancel=()=>finish({type:'pointercancel'});
     viewport.addEventListener('pointermove',move);viewport.addEventListener('pointerup',finish);viewport.addEventListener('pointercancel',finish);

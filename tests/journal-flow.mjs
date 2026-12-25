@@ -1,7 +1,7 @@
 // Workflows on map journals: rich texts, own locations, access, backups.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {fogFlow} from './fog-flow.mjs';
+import {fogFlow,otherOnM} from './fog-flow.mjs';
 import {undergroundFlow} from './underground-flow.mjs';
 const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
 export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,OWN,renamedState}) {
@@ -103,14 +103,43 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   await change(gm,"map.ownership={default:0};");
   const player=await open();await login(player,server,{user:user.name,gm:false});
   await player.locator('.user-config [data-action=close]').click({timeout:10000}).catch(()=>{});
-  await player.locator('body').click({position:{x:500,y:20}});await player.keyboard.press('KeyM');await player.waitForTimeout(500);assert.equal(await player.locator('.nw-atlas').count(),0);
+  await otherOnM(player);await player.locator('body').click({position:{x:500,y:20}});await player.keyboard.press('KeyM');await player.waitForTimeout(500);assert.equal(await player.locator('.nw-atlas').count(),0);assert.equal(await player.evaluate(()=>window.otherM),1,'Without a map to open the key is left to others');
   await change(gm,"map.ownership={default:2};for(const [id,p]of Object.entries(map.points))p.ownership={default:id===data.shown?2:0};",{shown});
   await settle(player,MAP=>game.journal.find(j=>j.flags['gem-maps']?.map?.image===MAP)?.ownership.default===2,MAP);
-  await keyM(player);await pin(player,shown).waitFor();assert.equal(await player.locator('.nw-pin').count(),1);
+  // Nobody has touched the fog here: the map starts covered.
+  await keyM(player);await player.locator('.nw-fog').waitFor({state:'attached'});await player.waitForTimeout(400);
+  assert.equal(await player.locator('.nw-pin').count(),0,'A new map is covered');assert.equal(await gm.locator('.nw-fog').count(),1);assert.equal(await gm.locator('[data-fog-enabled]').isChecked(),true);
+  await shot(gm,'gm-covered');await shot(player,'player-covered');report.checks.push('maps-start-under-fog');
+  await change(gm,"map.fog={enabled:false,cells:''};");
+  await pin(player,shown).waitFor();assert.equal(await player.locator('.nw-pin').count(),1);
   await select(player,shown);const view=player.locator('.nw-atlas article');await view.locator('.nw-summary',{hasText:'капитана'}).waitFor();
   assert.equal(await view.locator('section.secret').count(),0,'Secrets stay hidden');assert.equal(await view.locator('.nw-gm-notes,[data-open-reference],[data-point-settings]').count(),0);
   await view.locator('[data-open-journal]').click();const reader=player.locator('.nw-public-reader');await reader.locator('.nw-rich-text',{hasText:'капитана'}).waitFor();await shot(player,'player-reader');
   report.checks.push('player-sees-only-published-location-without-secrets');
+  // The wiki is linked for the GM; the player reads plain names everywhere.
+  const fandom='a[href*="forgottenrealms.fandom.com"]';await gm.evaluate(async({MAP})=>{const {pageText}=await import('/modules/gem-maps/records.mjs'),{updateMap}=await import('/modules/gem-maps/state.mjs'),place=(await (await fetch('/modules/gem-maps/data/places.json')).json()).find(place=>place.id==='justice');
+    await updateMap(MAP,map=>{Object.assign(map.points.justice,{ownership:{default:2}});map.points.justice.ru.text=pageText(place,'ru')+'<p><a href="https://example.invalid/">Сайт кампании</a></p>';map.points.justice.uk.text=pageText(place,'uk');});},{MAP});
+  await pin(player,'justice').waitFor();await player.evaluate(()=>document.querySelector('.nw-public-reader').close());await reader.waitFor({state:'detached'});
+  for(const language of ['ru','uk']) {
+    await atlas.locator(`[data-lang=${language}]`).click();await player.locator(`.nw-atlas [data-lang=${language}]`).click();await select(gm,'justice');await select(player,'justice');
+    const name='Неверембер';await view.locator('.nw-summary',{hasText:name}).waitFor();await card.locator('.nw-summary '+fandom).first().waitFor();
+    assert.equal(await view.locator(fandom).count(),0,'No wiki on the card, '+language);
+    await player.evaluate(async MAP=>{const page=(await import('/modules/gem-maps/storage.mjs')).locationPage(MAP,'justice');await page.parent.sheet.render({force:true,pageId:page.id});},MAP);
+    const sheet=player.locator('.journal-sheet .journal-page-content:visible, .journal-entry .journal-page-content:visible',{hasText:name}).first();await sheet.waitFor();await player.waitForTimeout(500);
+    if(language==='ru'){assert.equal(await sheet.locator('a[href="https://example.invalid/"]').count(),1,'Other links stay');await shot(player,'player-journal');}
+    assert.equal(await player.locator('.journal-entry '+fandom).count(),0,'No wiki in the journal, '+language);
+    await player.evaluate(async()=>{for(const app of [...foundry.applications.instances.values()])if(app.document?.documentName?.startsWith('JournalEntry'))await app.close();});
+  }
+  await atlas.locator('[data-lang=ru]').click();await player.locator('.nw-atlas [data-lang=ru]').click();
+  // A library page that the GM has imported and shared.
+  const library=await gm.evaluate(async()=>{const pack=game.packs.get('gem-maps.city'),source=(await pack.getDocuments()).find(entry=>entry.flags['gem-maps']?.language==='ru').toObject();source.pages=source.pages.filter(page=>page.flags['gem-maps'].key==='justice');source.ownership={default:2};delete source._id;const entry=await JournalEntry.create(source),page=entry.pages.contents[0];
+    await entry.sheet.render({force:true,pageId:page.id});return {id:entry.id,linked:page.text.content.includes('forgottenrealms.fandom.com')};});
+  assert.equal(library.linked,true);await gm.locator('.journal-entry .nw-journal-notes '+fandom).first().waitFor();
+  await settle(player,id=>game.journal.has(id),library.id);await player.evaluate(async id=>{const entry=game.journal.get(id);await entry.sheet.render({force:true});},library.id);
+  await player.locator('.journal-entry .journal-page-content',{hasText:'Неверембер'}).first().waitFor();await player.waitForTimeout(400);
+  assert.equal(await player.locator('.journal-entry '+fandom).count(),0);assert.doesNotMatch(await player.locator('.journal-entry .journal-page-content').first().innerText(),/Источники/);
+  await gm.evaluate(id=>game.journal.get(id).delete(),library.id);await change(gm,"map.points.justice.ownership={default:0};");
+  await select(player,shown);await view.locator('[data-open-journal]').click();await reader.waitFor();report.checks.push('wiki-links-for-the-gm-only');
   // Islands are areas with a marker, in worlds made before the markers too.
   const islands=await state(gm);for(const [id,x,y] of [['fisher',5.4,92],['pirates-skyhold',7.3,7.6]]) {
     assert.deepEqual([islands.points[id].keepMarker,islands.points[id].x,islands.points[id].y],[true,x,y],id);assert.equal(await pin(gm,id).count(),1,id+' marker');
@@ -159,7 +188,7 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   // Another layer is another journal with its own locations and access.
   const EVER='modules/gem-maps/assets/evernight.jpg',journals=()=>gm.evaluate(()=>game.journal.filter(j=>j.flags['gem-maps']?.map).length),known=await journals();
   const existed=await gm.evaluate(EVER=>game.journal.some(j=>j.flags['gem-maps']?.map?.image===EVER),EVER);
-  await gm.evaluate(async EVER=>{const {updateMap}=await import('/modules/gem-maps/state.mjs');await updateMap(EVER,map=>{map.ownership={default:2};map.points['custom-shade']={id:'custom-shade',custom:true,x:40,y:40,en:'',category:'landmark',aliases:[],related:[],ownership:{default:2},ru:{name:'Тень',text:'<p>Иной город</p>'},uk:{name:'Тінь',text:''}};});},EVER);
+  await gm.evaluate(async EVER=>{const {updateMap}=await import('/modules/gem-maps/state.mjs');await updateMap(EVER,map=>{map.ownership={default:2};map.fog={enabled:false,cells:''};map.points['custom-shade']={id:'custom-shade',custom:true,x:40,y:40,en:'',category:'landmark',aliases:[],related:[],ownership:{default:2},ru:{name:'Тень',text:'<p>Иной город</p>'},uk:{name:'Тінь',text:''}};});},EVER);
   assert.equal(await journals(),known+(existed?0:1));assert.ok(!(await state(gm)).points['custom-shade']);
   await player.locator('.nw-atlas [data-layer=evernight]').click();await player.locator('.nw-atlas[data-layer=evernight]').waitFor();await select(player,'custom-shade');
   await player.locator('.nw-atlas .nw-summary',{hasText:'Иной город'}).waitFor();await player.locator('.nw-atlas [data-lang=uk]').click();await player.locator('.nw-atlas .nw-summary',{hasText:'Иной город'}).waitFor();report.checks.push('layers-keep-separate-journals','missing-translation-falls-back');

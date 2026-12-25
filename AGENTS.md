@@ -63,7 +63,8 @@ its places, `assets/under-neverwinter.webp` its picture, drawn by
 `sources`; invented caves stay on the picture without a name. Never paint text on a map picture: areas are named by
 `regionLabel`, spots by markers. Fog of war (`fog.mjs`) is a fixed bit grid in
 the map flag; whatever the players' window draws or lists must respect
-`playerFog`.
+`playerFog`. A map without a saved choice is covered. Links to the wiki are for
+the GM only: text shown to players passes `hideWiki` (`rich-text.mjs`).
 `tests/access.mjs` and `tests/city.mjs` need a GEM build that no longer exists.
 
 Read `docs/releases.md` before changing release automation. Preserve notes and

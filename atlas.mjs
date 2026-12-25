@@ -532,6 +532,9 @@ Hooks.once('init',()=>{
     editable:[{key:'KeyM'}],
     restricted:false,
     repeat:false,
+    // Other modules use M too (Hover Distance moves a token): the first action
+    // that accepts the key keeps it. Without access to a map M stays theirs.
+    precedence:CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown:context=>{
       if(context.event?.target?.closest?.(TYPING)) return false;
       if(atlas?.isConnected && atlas.open){atlas.dispatchEvent(new CustomEvent('nw-toggle'));return true;}

@@ -4,6 +4,7 @@
 import {ID} from './id.mjs';
 import {isMapJournal,readPages} from './storage.mjs';
 import {textFor,notesFor} from './records.mjs';
+import {hideWiki} from './rich-text.mjs';
 
 const words={ru:{notes:'Заметки ведущего',edit:'Изменить заметки',related:'Связанные локации'},uk:{notes:'Нотатки ведучого',edit:'Змінити нотатки',related:'Пов’язані локації'}};
 const enrich=(html,page)=>foundry.applications.ux.TextEditor.implementation.enrichHTML(foundry.utils.cleanHTML(html),{secrets:page.isOwner,relativeTo:page});
@@ -22,7 +23,7 @@ async function decorate(page,element) {
   const {record}=own;
   if(language==='uk') {
     if(heading)heading.textContent=record.uk.name;
-    if(record.uk.text)content.innerHTML=await enrich(textFor(record,language),page);
+    if(record.uk.text){content.innerHTML=await enrich(textFor(record,language),page);hideWiki(content);}
   }
   const extra=document.createElement('div');extra.className='nw-journal-extra';
   const notesPage=game.user.isGM?notes.get(record.id)?.find(item=>item.type==='text'):undefined;
@@ -72,6 +73,9 @@ function refresh(journal) {
 export function registerJournalView() {
   Hooks.on('renderJournalEntryPageSheet',(sheet,element)=>{
     const page=sheet.document;
+    // Pages of the library too, once a GM has shared them. The editor of an
+    // owner keeps the links: it saves what it shows.
+    if(sheet.isView && page?.flags?.[ID])hideWiki(element);
     if(sheet.isView && isMapJournal(page?.parent) && page.flags?.[ID])decorate(page,element).catch(error=>console.error(ID,error));
   });
   Hooks.on('renderJournalEntrySheet',(sheet,element)=>{if(isMapJournal(sheet.document))contents(sheet,element);});

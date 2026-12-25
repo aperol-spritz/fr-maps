@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fakeFoundry} from './fake-journals.mjs';
 // The interface dictionary loads with the module: give it a Foundry and a file.
 fakeFoundry({users:[],user:{isGM:true}});globalThis.fetch=async()=>({ok:true,json:async()=>({})});
-const {COLS,ROWS,emptyCells,fullCells,encodeCells,decodeCells,brush,brushLine,isRevealed,areaRevealed,placeRevealed,revealedPath,playerFog}=await import('../../fog.mjs');
+const {COLS,ROWS,emptyCells,fullCells,encodeCells,decodeCells,brush,brushLine,isRevealed,areaRevealed,placeRevealed,revealedPath,playerFog,setFog,fogState}=await import('../../fog.mjs');
 const {updateMap}=await import('../../state.mjs');
 
 test('the explored area survives saving and damaged data mean nothing is explored',()=>{
@@ -29,6 +29,13 @@ test('a marker opens at its own point, an outline with any explored part',()=>{
 test('the clip covers explored rows only',()=>{
   assert.equal(revealedPath(emptyCells()),'');assert.equal(revealedPath(fullCells()).split('Z').length-1,ROWS);
   assert.ok(COLS%8===0);
+});
+test('a map is covered until the GM decides otherwise',async()=>{
+  const gm={id:'gm',isGM:true},player={id:'p'};fakeFoundry({users:[gm,player],user:player});
+  assert.deepEqual(playerFog('new.webp'),emptyCells());assert.equal(fogState('new.webp').key,'');
+  const seen=encodeCells(brush(emptyCells(),50,50,4,true));
+  game.user=gm;await setFog('new.webp',fog=>{fog.cells=seen;});assert.equal(fogState('new.webp').key,seen,'The first stroke keeps the fog on');
+  await setFog('new.webp',fog=>{fog.enabled=false;});assert.equal(fogState('new.webp'),null);
 });
 test('fog concerns players only, and only while it is on',async()=>{
   const gm={id:'gm',isGM:true},player={id:'p'};fakeFoundry({users:[gm,player],user:gm});

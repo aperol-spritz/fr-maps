@@ -8,6 +8,8 @@ export async function locationPanel(page,report,server,screenshots){
  // The map redraws after the journal update arrives: wait for the indicator.
  const shows=async(icon,access)=>{for(let i=0;i<50 && await icon.getAttribute('data-access')!==access;i++)await page.waitForTimeout(100);assert.equal(await icon.getAttribute('data-access'),access);};
  const original=await readMap(page,map);
+ // This check is about access: take the fog of a new map away.
+ await page.evaluate(async map=>(await import('/modules/gem-maps/state.mjs')).updateMap(map,value=>{value.fog={enabled:false,cells:''};}),map);
  const players=await page.evaluate(async()=>{const users=await User.createDocuments([{name:'Panel Reader',role:CONST.USER_ROLES.PLAYER},{name:'Panel Excluded',role:CONST.USER_ROLES.PLAYER}]);return users.map(u=>u.id);});
  const atlas=page.locator('.nw-atlas'),settings=page.locator('.nw-settings');let readerContext,blockedContext;
  await page.locator('body').click({position:{x:500,y:20}});await page.keyboard.press('KeyM');await atlas.waitFor();await atlas.locator('[data-lang=ru]').click();
