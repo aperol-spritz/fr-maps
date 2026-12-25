@@ -13,6 +13,7 @@ export async function cityFlow({gm,player,shot,report}) {
   assert.deepEqual(await layers(gm),['baldurs-gate']);assert.equal(await gm.locator('.nw-layer-switch').isVisible(),false,'One map needs no levers');
   assert.equal(await menu(gm).locator('[data-city-name]').innerText(),'Врата Балдура');
   assert.equal(await gm.locator('.nw-atlas [data-list-place=castle]').count(),0,'Places of another city stay on their map');
+  assert.equal(await gm.locator('.nw-atlas [data-list-place=bg-wide]').count(),1,'The city lists its own places');
   await gm.waitForTimeout(500);await shot(gm,'gm-baldurs-gate');
   await menu(gm).locator('summary').click();await gm.waitForTimeout(200);await shot(gm,'gm-city-menu');await gm.keyboard.press('Escape');
   assert.equal(await gm.locator('.nw-atlas').isVisible(),true,'Escape closes the menu, not the map');

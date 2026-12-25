@@ -34,8 +34,9 @@ labels.uk.service='Міські послуги';
 Object.assign(labels.ru,{back:'Назад',related:'Связанные локации',districtPlaces:'Локации района',districtLabel:'Район',periodLabel:'Период сведений',periodAll:'Все сведения',periodHide:'Без исторических объектов',periodHistorical:'Только исторические',own:'Своя точка кампании'});
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
-// The undercity is crowded: its captions leave the English name to the tooltip, list and card.
-const captionFor=(place,language)=>currentLayer()==='underground'?place[language].name:nameFor(place,language);
+// These maps are crowded: their captions leave the English name to the tooltip, list and card.
+const shortCaptions=['underground','baldurs-gate'];
+const captionFor=(place,language)=>shortCaptions.includes(currentLayer())?place[language].name:nameFor(place,language);
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
 const cityTarget=city=>cityEntry(city,game.settings.get(ID,'cityLayers')[city],id=>canViewMap(layerMap(id)));
 let atlas,loading,migrated=Promise.resolve(true);

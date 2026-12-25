@@ -341,15 +341,130 @@ Kraken · кракен~ · кракен~
 Black_dragon · [Чч]ёрн~ дракон~ · [Чч]орн~ дракон~
 Skyship · [Нн]ебесн~ кораб~ · [Нн]ебесн~ кораб~
 `;
+// Names that mean another article in the texts of one city. They come before the
+// common table, so "the Watch" of Baldur's Gate is not the Guard of Neverwinter.
+const cityTables={'baldurs-gate':`
+Flaming_Fist · Пылающ~ Кулак~ · Палаюч~ Кулак~
+Flaming_Fist · (?<=\\p{L}\\s)Кулак(?:а|у|ом|е)? · (?<=\\p{L}\\s)Кулак(?:а|у|ом|ові|ові)?
+The_Watch · Страж(?:а|и|е|у|ей) · Варт(?:а|и|і|у|ою)
+Watch_Citadel · Цитадел~ Стражи · Цитадел~ Варти
+Balduran_Looks_Out_to_Sea · «Балдуран смотрит в море» · «Балдуран дивиться в море»
+Council_of_Four · Совет~ Четыр[её]х · Рад~ Чотирьох
+Parliament_of_Peers · Парламент~ пэров · Парламент~ перів
+Baldur's_Gate_(gate) · [Вв]орот~ в Старой стене · [Вв]орот~ у Старому мурі
+Balduran · Балдуран(?:а|у|ом|е)? · Балдуран(?:а|у|ом|ові|і)?
+The_Guild · Гильди(?:я|и|ю|ей) · Гільді(?:я|ї|ю|єю)
+Astele_Keene · Девятипал~ Кин · Дев’ятипал~ Кін
+Rilsa_Rael · Рилс~ Раэль · Рілс~ Раель
+Right_Pashas · Прав~ Паш~ · Прав~ Паш~
+Bannerless_Legion · Безродн~ легион~ · Безрідн~ легіон~
+Imbralym_Skoond · (?:Имбралим~ )?Скунд~ · (?:Імбралім~ )?Скунд~
+Mandorcai's_mansion · Мандорка~ · Мандорка~
+Seskergates · Сескергейтс · Сескерґейтс~
+Sands_Korek · Сэндс~ Корек~ · Сендс~ Корек~
+Shar's_Serpents · Зме(?:и|й|ям|ями) Шар · Змі(?:ї|й|ям|ями) Шар
+Dead_Three · Мёртв~ Троиц~ · Мертв~ Трійц~
+Lorroakan · Лорроакан~ · Лорроакан~
+Leylenna_Candulhallow · Лейленн~ · Лейленн~
+Absolute_crisis · кризис~ Абсолют · криз~ Абсолют
+Abdel_Adrian · Абдел~ Адриан~ · Абдел~ Адріан~
+Torlin_Silvershield · Торлин~ Сильвершильд~ · Торлін~ Сільвершильд~
+Cliffside_Cemetery · Утёсное кладбище · Стрімчасте кладовище
+Bhaal · Баал(?:а|у|ом|е)? · Баал(?:а|у|ом|ові|і)?
+Myrkul · Миркул~ · Міркул~
+Valkur · Валкур~ · Валкур~
+Eltan · Элтан(?:а|у|ом|е)? · Елтан(?:а|у|ом|ові|і)?
+Coran · Коран(?:а|у|ом|е)? · Коран(?:а|у|ом|ові|і)?
+Jedren_Hiller · (?:Джедрен~ )?Хиллер~ · (?:Джедрен~ )?Гіллер~
+Beloved_Ranger · [Сс]тату~ Минска · [Сс]тату~ Мінска
+Undercellar · Подпогребь~ · Підпогребиц~
+High_Hall · Высок~ чертог~ · Висок~ чертог~
+High_House_of_Wonders · Высок~ дом~ чудес · Висок~ д(?:ім|ом)~ див
+Hall_of_Wonders · Зал~ чудес · Зал~ див
+Ramazith's_tower · [Бб]ашн~ Рамазита · [Вв]еж~ Рамазіта
+Helm_and_Cloak · «Шлем~ и Плащ~» · «Шолом~ й Плащ~»
+Three_Old_Kegs · «?Тр~ стар~ боч[оеё]н~» · «?Трьох старих барильцях»
+Lady's_Hall · Чертог~ Госпожи · Чертог~ Пані
+Watchful_Shield_(shrine) · «Бдительн~ щит~» · «Пильн~ щит~»
+Silvershield · Сильвершильд~ · Сільвершильд~
+Smilin'_Boar · «Улыбчив~ кабан~» · «Усміхнен~ кабан~»
+Counting_House_(Baldur's_Gate) · Счётн~ палат~ · Лічильн~ палат~
+Water_Queen's_House · Дом~ Королевы Вод · Д(?:ім|ом)~ Королеви Вод
+Felogyr's_Fireworks · [Фф]ейерверки Фелогира · [Фф]еєрверки Фелоґіра
+Seaserpent_Tamed_by_Umberlee · «Морской змей, усмирённый Амберли» · «Морський змій, приборканий Амберлі»
+Seatower_of_Balduran · Морск~ башн~ · Морськ~ веж~
+Fury_of_the_Fist · «Ярость Кулака» · «Лють Кулака»
+Candlekeep_Chandlery · «Кэндлкипск~ свечн~ лавк~» · «Кендлкіпськ~ свічков~ крамниц~»
+Hissing_Stones · «Шипящ~ камн~» · «Шипляч~ камен~»
+Sewer_Keep · Сточн~ крепост~ · Стічн~ фортец~
+Baldur's_Mouth · «Уста Балдура» · «Уста Балдура»
+Sorcerous_Sundries · «Волшебн~ мелоч~» · «Чарівн~ дрібниц~»
+Blushing_Mermaid · «Краснеющ~ русалк~» · «Зашаріл~ русал~»
+Shrine_of_the_Suffering · [Сс]вятилищ~ Илматера · [Сс]вятилищ~ Ілматера
+Candulhallow's_Funeral_Arrangements · Кандалхоллоу · Кандалголлоу
+Elfsong_Tavern · «Песн~ эльфа» · «Пісн~ ельфа»
+Low_Lantern · «Низк~ фонар~» · «Низьк~ ліхтар~»
+Blade_and_Stars · «Клин~ и звёзд~» · «Клин~ [ій] зірк~»
+Eastway_Expeditions · «Экспедици~ Иствея» · «Експедиці~ Іствею»
+Garmult's_House_of_Mastery · Дом~ мастерства · Д(?:ім|ом)~ майстерності
+Harborside_Hospital · Портов~ больниц~ · Портов~ лікарн~
+Insight_Park · Парк~ прозрения · Парк~ прозріння
+Basilisk_Gate · Василисков~ ворот~ · Василісков~ вор[оі]т~
+Black_Dragon_Gate · ворот~ Чёрного Дракона · вор[оі]т~ Чорного Дракона
+Citadel_Gate · Цитадельн~ ворот~ · Цитадельн~ вор[оі]т~
+Cliffgate · Утёсн~ ворот~ · Стрімчаст~ вор[оі]т~
+Cliffside_Cemetery · Утёсн~ кладбищ~ · Стрімчаст~ кладовищ~
+Garynmor_Stables_and_Menagerie · Гаринмор · Ґарінмор
+Whitkeep_Hostel · Общежити~ Уиткипа · Гуртожит~ Віткіпа
+Hamhocks_Slaughterhouse · [Бб]ойн~ Хэмхокса · [Бб]ій?н~ Гемгокса
+Church_of_Last_Hope · Церк~ Последней Надежды · Церкв~ Останньої Надії
+Danthelon's_Dancing_Axe · «Танцующ~ топор~ Дантелона» · «Танцівн~ сокир~ Дантелона»
+Wyrm's_Rock · Змеин~ скал~ · Зміїн~ скел~
+Wyrm's_Crossing · Змеин~ переправ~ · Зміїн~ переправ~
+Calim_Jewel_Emporium · «Калимск~ ювелирн~ лавк~» · «Калімськ~ ювелірн~ крамниц~»
+Lamp_of_Learning · «Светоч знания» · «Світоч знання»
+Verdashir_Academy · Академи~ Вердашир · Академі~ Вердашир
+Oasis_(theater) · «Оазис~» · «Оазис~»
+Baldur's_Gate/Upper_City · Верхн~ город~ · Верхн~ міст~
+Baldur's_Gate/Lower_City · Нижн~ город~ · Нижн~ міст~
+Baldur's_Gate/Outer_City · Внешн~ город~ · Зовнішн~ міст~
+Baldur's_Gate/The_Wide · Простор(?:а|у|ом|е)? · Прост(?:ір|ору|ором|орі)
+Baldur's_Gate/Manorborn · Манорборн~ · Манорборн~
+Baldur's_Gate/Heapside · Хипсайд~ · Гіпсайд~
+Baldur's_Gate/Eastway · Иствея · Іствею
+Baldur's_Gate/Brampton · Брэмптон~ · Бремптон~
+Baldur's_Gate/Stonyeyes · Каменн~ Глаз~ · Кам’ян~ Оч~
+Baldur's_Gate/Norchapel · Норчепел~ · Норчепел~
+Baldur's_Gate/Little_Calimshan · Мал~ Калимшан~ · Мал~ Калімшан~
+Baldur's_Gate/Whitkeep · Уиткип~ · Віткіп~
+Baldur's_Gate/Twin_Songs · Дв~ Песн~ · Дв~ Пісн~
+Baldur's_Gate/Rivington · Ривингтон~ · Рівінґтон~
+Baldur's_Gate/Tumbledown · Тамблдаун~ · Тамблдаун~
+Dusthawk_Hill · Дастхок~ · Дастгок~
+River_Chionthar · Чионтар~ · Чіонтар~
+Calimshan · Калимшан~ · Калімшан~
+Chult · Чульт~ · Чульт~
+Sword_Coast · Побережь~ Мечей · Узбережж~ Мечів
+Absolute_crisis · Абсолют · Абсолют
+Nautiloid · [Нн]аутилоид~ · [Нн]аутилоїд~
+Gond · Гонд(?:а|у|ом|е)? · Ґонд(?:а|у|ом|ові|і)?
+Tymora · Тимор(?:а|ы|е|у|ой) · Тімор(?:а|и|і|у|ою)
+Helm · Хельм(?:а|у|ом|е)? · Гельм(?:а|у|ом|ові|і)?
+Ilmater · Илматер~ · Ілматер~
+Umberlee · Амберли · Амберлі
+`};
 const word=pattern=>pattern.replaceAll('~','\\p{Ll}*').replaceAll(' ','\\s+').replaceAll('<=\\p{L}\\s+','<=\\p{L}\\s');
-const rows=table.trim().split('\n').map(line=>line.split(' · '));
-const names=Object.fromEntries(['ru','uk'].map((language,index)=>[language,new RegExp('(?<![\\p{L}\\d’-])(?:'+rows.map(row=>'('+word(row[index+1])+')').join('|')+')(?![\\p{L}\\d])','gu')]));
+const read=text=>text.trim().split('\n').map(line=>line.split(' · '));
+const glossary=rows=>({rows,names:Object.fromEntries(['ru','uk'].map((language,index)=>[language,new RegExp('(?<![\\p{L}\\d’-])(?:'+rows.map(row=>'('+word(row[index+1])+')').join('|')+')(?![\\p{L}\\d])','gu')]))});
+const common=read(table),glossaries={'':glossary(common),...Object.fromEntries(Object.entries(cityTables).map(([city,text])=>[city,glossary([...read(text),...common])]))};
 export const wikiAddress=article=>ADDRESS+encodeURI(article).replaceAll("'",'%27').replaceAll('&','%26');
-export const wikiArticles=[...new Set(rows.map(([article])=>article))];
+export const wikiArticles=[...new Set(Object.values(glossaries).flatMap(({rows})=>rows.map(([article])=>article)))];
 // Links the first mention of every article in ready HTML. `seen` collects the
 // linked articles, so notes shown under a text do not repeat its links.
 // Titles, existing links and tags themselves stay as they are.
-export function linkNames(html,language,seen=new Set()) {
+// `city` is the layer of the place: some names belong to one city.
+export function linkNames(html,language,seen=new Set(),city='') {
+  const {rows,names}=glossaries[city] ?? glossaries[''];
   let closed=0;
   return html.split(/(<[^>]*>)/).map(part=>{
     if(part.startsWith('<')){if(/^<(a|h\d|strong)\b/i.test(part))closed++;else if(/^<\/(a|h\d|strong)\b/i.test(part))closed--;return part;}

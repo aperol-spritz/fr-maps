@@ -21,7 +21,7 @@ export function composeText(local,language) {
 }
 // The text of a bundled place as its page shows it: every canon name leads to
 // the wiki once. Texts written in the world are never linked.
-export const pageText=(place,language,seen)=>linkNames(composeText(place[language],language),language,seen);
+export const pageText=(place,language,seen)=>linkNames(composeText(place[language],language),language,seen,place.layer);
 const noteTitles={
   ru:{history:'История',reconstruction:'Реконструкция для 1492'},
   uk:{history:'Історія',reconstruction:'Реконструкція для 1492'}
@@ -45,7 +45,7 @@ export function composeSources(sources,language) {
 export function guideText(place,language) {
   const other=language==='uk'?'ru':'uk',own=place?.[language]?.gm?language:other,seen=new Set();
   if(place?.[language])pageText(place,language,seen);
-  const notes=linkNames(composeNotes(place?.[own],language),own,seen);
+  const notes=linkNames(composeNotes(place?.[own],language),own,seen,place?.layer);
   return notes && notes+composeSources(place.sources,language);
 }
 // Reference texts are compared without markup and spacing: an editor may
