@@ -6,7 +6,7 @@ const read=async p=>JSON.parse(await fs.readFile(new URL('../../'+p,import.meta.
 
 test('historical Beggars Nest resolves to existing Chasm without creating a sixth district or changing its contour',async()=>{
   const places=await read('data/places.json'),chasm=places.find(p=>p.id==='chasm');
-  assert.equal(places.length,66);assert.equal(places.filter(p=>p.category==='district').length,5);
+  assert.equal(places.length,84);assert.equal(places.filter(p=>p.category==='district').length,5);
   assert.equal(places.some(p=>p.id==='beggars-nest'),false);
   for(const alias of ["Beggar's Nest",'Beggar’s Nest','Гнездо нищих','Гніздо жебраків'])assert.ok(chasm.aliases.includes(alias));
   const baseline=await read('data/region-default-source.json');assert.deepEqual(chasm.shape,baseline.regions.find(p=>p.id==='chasm').shape);
@@ -17,7 +17,7 @@ test('historical Beggars Nest resolves to existing Chasm without creating a sixt
 });
 test('historical academy and inn link to Chasm while Paupers Section remains a different cemetery place',async()=>{
   const places=await read('data/places.json'),get=id=>places.find(p=>p.id===id),rows=journalOperations(places).filter(r=>r.key.startsWith('!journal.pages!'));
-  assert.equal(rows.length,132);
+  assert.equal(rows.length,168);
   for(const id of ['paupers','neverwinter-academy','shining-serpent']){assert.ok(get(id).related.includes('chasm'));assert.ok(get('chasm').related.includes(id));}
   for(const id of ['neverwinter-academy','shining-serpent'])assert.equal(get(id).period.status,'historical');
   assert.equal(get('paupers').district,'protector');assert.ok(get('paupers').related.includes('neverdeath'));
@@ -33,5 +33,5 @@ test('every canonical city record has a valid default map representation without
     if(p.keepMarker||!(p.area||p.territoryOnly||area))pins.push(p.id);
     assert.ok(pins.includes(p.id)||areas.includes(p.id),p.id+' has no default map representation');
   }
-  assert.equal(pins.length,54);assert.equal(areas.length,12);assert.equal(new Set([...pins,...areas]).size,66);
+  assert.equal(pins.length,72);assert.equal(areas.length,12);assert.equal(new Set([...pins,...areas]).size,84);
 });

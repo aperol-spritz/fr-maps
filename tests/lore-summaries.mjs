@@ -26,7 +26,7 @@ export async function loreSummaries(page,report){
   });
   assert.deepEqual(stored.map(j=>j.language).sort(),['ru','uk']);
   for(const journal of stored){
-    assert.equal(journal.pages.length,66);
+    assert.equal(journal.pages.length,84);
     for(const item of loreCases){
       const p=journal.pages.find(p=>p.key===item.id);assert.ok(p);assert.match(p.html,item.fact[journal.language]);assert.doesNotMatch(p.html,/Расположение —|Розташування —|Период сведений —|Період відомостей —/);
     }
@@ -81,5 +81,5 @@ export async function loreSummaries(page,report){
   report.checks.push('character-search-finds-offline-world-actor','character-drag-tracks-every-pointer-step');
   report.checks.push('vertical-sidebar-toggle','hidden-header-title','character-search-and-empty-online-default');
   await atlas.locator('[data-close]').click();
-  report.checks.push('66-bilingual-summary-pages','ten-lore-facts-and-era-limits-RU-UA','search-opens-localized-summary-cards','editorial-metadata-kept-off-player-surface','academy-temple-linked-navigation-distinguishes-historical-sites','summary-opens-ukrainian-journal');
+  report.checks.push('84-bilingual-summary-pages','ten-lore-facts-and-era-limits-RU-UA','search-opens-localized-summary-cards','editorial-metadata-kept-off-player-surface','academy-temple-linked-navigation-distinguishes-historical-sites','summary-opens-ukrainian-journal');
 }
