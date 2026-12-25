@@ -1,5 +1,6 @@
 // Workflows on map journals: rich texts, own locations, access, backups.
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {fogFlow} from './fog-flow.mjs';
 import {undergroundFlow} from './underground-flow.mjs';
 const ID='gem-maps',MAP='modules/gem-maps/assets/neverwinter.webp';
@@ -53,19 +54,17 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   report.checks.push('native-rename-and-access-reach-the-map');
 
   // A new module version: an untouched earlier text follows it, a rewritten one stays.
-  const refreshed=await gm.evaluate(async({MAP,OLD})=>{
+  const refreshed=await gm.evaluate(async({MAP,OLD,earlier})=>{
     const {updateMap,recordFor,mapState}=await import('/modules/gem-maps/state.mjs'),{composeText,pageText,guideText}=await import('/modules/gem-maps/records.mjs'),{syncReferenceTexts}=await import('/modules/gem-maps/migration.mjs');
     const place=(await (await fetch('/modules/gem-maps/data/places.json')).json()).find(place=>place.id==='justice');
     await updateMap(MAP,map=>{map.points.justice ??= recordFor(place,MAP);map.points.justice.ru.text='<p>'+OLD+'</p>';map.points.justice.uk.text='<p>Свій текст ведучого</p>';});
     const count=await syncReferenceTexts(),again=await syncReferenceTexts(),{ru,uk}=mapState(MAP).points.justice;
-    // Pages of 0.31 hold the same words without links; a link of the GM is a change.
-    const plain=composeText(place.ru,'ru'),own=composeText(place.uk,'uk').replace('</p>',' <a href="https://example.com/">ссылка</a></p>'),notes=guideText(place,'ru');
-    // Its source list did not name the article about the temple yet (added in 0.33).
-    const earlier=guideText({...place,sources:place.sources.filter(source=>!source.url.endsWith('/Hall_of_Justice'))},'ru');
-    await updateMap(MAP,map=>{map.points.justice.ru.text=plain;map.points.justice.uk.text=own;map.points.justice.notes=earlier.replace(/<a [^>]*>([^<]*)<\/a>(?!<\/li>)/g,'$1');});
+    // Pages of 0.31 (kept as shipped) have no links; a link of the GM is a change.
+    const own=composeText(place.uk,'uk').replace('</p>',' <a href="https://example.com/">ссылка</a></p>'),notes=guideText(place,'ru');
+    await updateMap(MAP,map=>{map.points.justice.ru.text=earlier.text;map.points.justice.uk.text=own;map.points.justice.notes=earlier.notes;});
     const links=[await syncReferenceTexts(),await syncReferenceTexts()],after=mapState(MAP).points.justice;
     return {count,again,ru:ru.text===pageText(place,'ru'),uk:uk.text,links,linked:after.ru.text===pageText(place,'ru') && after.notes===notes && after.uk.text===own};
-  },{MAP,OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
+  },{MAP,earlier:JSON.parse(await readFile(new URL('./justice-0.31.json',import.meta.url),'utf8')),OLD:'Храм Тира, возвращённый его служителям около 1489 года. Неверембер прежде правил отсюда, затем переехал в частную виллу.'});
   assert.deepEqual(refreshed,{count:1,again:0,ru:true,uk:'<p>Свій текст ведучого</p>',links:[1,0],linked:true});report.checks.push('earlier-module-text-follows-new-version','untouched-pages-receive-wiki-links');
   // Canon names lead to the wiki from the card.
   await select(gm,'justice');const wiki=card.locator('.nw-summary a[href="https://forgottenrealms.fandom.com/wiki/Dagult_Neverember"]');await wiki.waitFor();

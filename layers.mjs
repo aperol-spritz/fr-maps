@@ -8,4 +8,6 @@ export const layerIds=['evernight','city','underground'];
 export const currentLayer=()=>game.settings.get(ID,'activeLayer') || 'city';
 export const layerMap=id=>id==='evernight'?(game.settings.get(ID,'evernightMap') || EVERNIGHT_MAP):id==='underground'?(game.settings.get(ID,'undergroundMap') || UNDERGROUND_MAP):(game.settings.get(ID,'baseMap') || CITY_MAP);
 export const knownMap=map=>layerIds.some(id=>layerMap(id)===map);
-export const layerName=(id,lang='ru')=>(lang==='uk'?{city:'Невервінтер (Neverwinter)',evernight:'Евернайт (Evernight)',underground:'Каналізації, тунелі й печери'}:{city:'Невервинтер (Neverwinter)',evernight:'Эвернайт (Evernight)',underground:'Канализации, тоннели и пещеры'})[id];
+// Titles that earlier versions gave to the journal of a map.
+export const formerNames={underground:['Канализации, тоннели и пещеры','Каналізації, тунелі й печери']};
+export const layerName=(id,lang='ru')=>(lang==='uk'?{city:'Невервінтер (Neverwinter)',evernight:'Евернайт (Evernight)',underground:'Підземелля'}:{city:'Невервинтер (Neverwinter)',evernight:'Эвернайт (Evernight)',underground:'Подземелья'})[id];

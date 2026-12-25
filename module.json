@@ -2,7 +2,7 @@
   "id": "gem-maps",
   "title": "GEM — Maps",
   "description": "Интерактивные карты для кампаний на русском и украинском: локации, доступ игроков, свои территории, рисование и линейка. Сейчас в модуле есть карты Невервинтера. Открывается клавишей M.",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -16,13 +16,23 @@
   "packs": [
     {
       "name": "city",
-      "label": "Maps — Невервинтер · RU / UA",
-      "path": "packs/city-facts-20261224",
+      "label": "Невервинтер",
+      "path": "packs/city-lore-20261225",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
         "ASSISTANT": "NONE"
       }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "GEM · Maps",
+      "sorting": "m",
+      "color": "#1f5d50",
+      "packs": [
+        "city"
+      ]
     }
   ]
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // as working again is not historical even when its sources are old.
 export const loreCases=[
   {id:'starshine',en:'Starshine Academy',ru:'Академия Звёздного сияния',uk:'Академія Зоряного сяйва',fact:{ru:/садоводства/,uk:/садівництва/},era:/1480/,historical:false},
-  {id:'blackule-lane',en:'Blackule Lane',ru:'Блэкьюл-лейн',uk:'Блек’юл-лейн',fact:{ru:/Улица района озера/,uk:/Вулиця району озера/},era:/1480/,historical:false},
+  {id:'blackule-lane',en:'Blackule Lane',ru:'Блэкьюл-лейн',uk:'Блек’юл-лейн',fact:{ru:/Тихая улица в районе Голубого озера/,uk:/Тиха вулиця в районі Блакитного озера/},era:/1480/,historical:false},
   {id:'neverwinter-academy',en:'Neverwinter Academy',ru:'Невервинтерская академия',uk:'Невервінтерська академія',fact:{ru:/1372/,uk:/1372/},era:/1372/,historical:true},
   {id:'shining-serpent',en:'Shining Serpent Inn',ru:'Гостиница «Сияющий змей»',uk:'Готель «Сяйний змій»',fact:{ru:/разрушена.*1451/,uk:/зруйновано.*1451/},era:/1451/,historical:true},
   {id:'board-laid-bare',en:'The Board Laid Bare',ru:'«Накрытый стол»',uk:'«Накритий стіл»',fact:{ru:/не подавали/,uk:/не подавали/},era:/XIV/,historical:false},

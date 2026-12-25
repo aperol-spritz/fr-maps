@@ -33,6 +33,8 @@ labels.uk.service='Міські послуги';
 Object.assign(labels.ru,{back:'Назад',related:'Связанные локации',districtPlaces:'Локации района',districtLabel:'Район',periodLabel:'Период сведений',periodAll:'Все сведения',periodHide:'Без исторических объектов',periodHistorical:'Только исторические',own:'Своя точка кампании'});
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
+// The undercity is crowded: its captions leave the English name to the tooltip, list and card.
+const captionFor=(place,language)=>currentLayer()==='underground'?place[language].name:nameFor(place,language);
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
 let atlas,loading,migrated=Promise.resolve(true);
 const TYPING='input, textarea, select, [contenteditable="true"], prose-mirror';
@@ -291,7 +293,7 @@ async function createAtlas() {
     find('[data-outline-selected]').disabled=!selected;
     find('[data-outline-selected]').textContent=selected?'Контур — '+nameFor(selected,language):'Выберите локацию на карте';
     const fog=playerFog(baseMap),explored=fog?(x,y)=>isRevealed(fog,x,y):()=>true;
-    renderTerritories(stage,find('[data-show-regions]').checked?visible:[],place=>choose(place),showTooltip,place=>nameFor(place,language),commitLabelMove,explored);
+    renderTerritories(stage,find('[data-show-regions]').checked?visible:[],place=>choose(place),showTooltip,place=>captionFor(place,language),commitLabelMove,explored);
     renderDrawings(stage,baseMap,explored);
     renderFog(stage,baseMap);
     renderCharacters(stage,baseMap,actions,explored);
@@ -538,7 +540,7 @@ Hooks.once('init',()=>{
 
   game.settings.register(ID,'periodFilter',{scope:'client',config:false,type:String,default:'all'});
   game.settings.register(ID,'controlIds',{scope:'world',config:false,type:Object,default:{}});
-  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта канализаций, тоннелей и пещер']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
+  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
 Hooks.once('ready',()=>{

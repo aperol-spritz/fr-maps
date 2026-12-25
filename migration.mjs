@@ -1,7 +1,7 @@
 import {ID,OLD_ID,ROOT} from './id.mjs';
 import {copy,defaults,updateMap,mapState} from './state.mjs';
 import {layerMap,bundledMaps} from './layers.mjs';
-import {createMap,mapJournal} from './storage.mjs';
+import {createMap,mapJournal,renameJournals} from './storage.mjs';
 import {convertRecord,pageText,guideText,searchWords,textHash,knownTexts} from './records.mjs';
 // One-time copy of data saved under the package ID used before 0.21.0.
 // Old records are only read: an existing new record always wins, so repeated
@@ -55,6 +55,7 @@ export async function textHistory() {
 // earlier reference text follows it; a text changed in the world stays.
 export async function syncReferenceTexts() {
   if(game.settings.get(ID,'storageVersion')<1)return 0;
+  await renameJournals();
   let count=0;
   for(const map of new Set(Object.keys(bundledMaps).map(layerMap)))if(mapJournal(map))count+=await syncMapTexts(map);
   return count;

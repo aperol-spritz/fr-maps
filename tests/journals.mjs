@@ -81,7 +81,7 @@ try {
   }
   await compare();report.checks.push('ZIP-installed','module-enabled','no-startup-import','titles-page-order-types-rich-text-match','all-UUID-links-resolve');
   await page.locator('#sidebar-tabs [data-tab="compendium"], #sidebar-tabs [data-tab="compendiumDirectory"]').first().click();
-  const pack=page.locator('[data-pack="gem-maps.city"]');await pack.waitFor();await pack.dblclick();
+  await page.locator('.directory-item.folder:has([data-pack="gem-maps.city"]) > .folder-header').first().click();const pack=page.locator('[data-pack="gem-maps.city"]');await pack.waitFor();await pack.dblclick();
   const first=expected.find(r=>r.key.startsWith('!journal!')).value;
   await page.locator(`[data-entry-id="${first._id}"]`).first().dblclick();
   await page.waitForFunction(id=>[...foundry.applications.instances.values()].some(a=>a.rendered&&a.document?.id===id),first._id);

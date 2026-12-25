@@ -6,6 +6,33 @@ const ADDRESS='https://forgottenrealms.fandom.com/wiki/';
 // article · Russian · Ukrainian. `~` stands for any ending of a word. Where two
 // names begin at the same word, the one listed first wins.
 const table=`
+Hero_of_Neverwinter · Геро(?:й|я|ю|ем) Невервинтера · Геро(?:й|я|ю|єм) Невервінтера
+Jarlaxle_Baenre · Джарлакс~ · Джарлакс~
+Khelgar_Ironfist · Хелгар~ · Хелґар~
+Oleff_Uskar · Олефф~ Ускар~ · Олефф~ Ускар~
+Ammon_Jerro · Аммон~ Джерро · Аммон~ Джерро
+Aldanon · Алданон~ · Алданон~
+Regis · Реджис~ · Реджис~
+Mystra · Мистр(?:а|ы|е|у|ой) · Містр(?:а|и|і|у|ою)
+Corellon_Larethian · Кореллон~ · Кореллон~
+Scar_Company · Рот(?:а|ы|е|у|ой) Шрама · Рот(?:а|и|і|у|ою) Шраму
+Order_of_Blue_Fire · Орден~ Синего Огня · Орден~ Синього Вогню
+Severin_Silrajin · Северин~ · Северин~
+Zhentarim · Жентарим~ · Жентарим~
+Harpy · [Гг]арпи~ · [Гг]арпі~
+Ettercap · [Ээ]ттеркап~ · [Ее]теркап~
+Ghoul · [Уу]пыр(?:ь|я|и|ей|ям|ями) · [Уу]пир(?:і|ів|ям|ями)
+Doppelganger · [Дд]оппельгангер~ · [Дд]оппельґангер~
+Anauroch · Анаурох~ · Анаурох~
+Cania · Кани(?:я|и|ю|ей) · Кані(?:я|ї|ю|єю)
+Orog · [Оо]рог(?:а|у|ом|и)? · [Оо]рог(?:а|у|ом|и)?
+Elminster_Aumar · Эльминстер~ · Ельмінстер~
+Bishop · Бишоп~ · Бішоп~
+Daeghun_Farlong · Дэган~ · Деґан~
+Torio_Claven · Торио Клавен · Торіо Клавен
+Tomi_Undergallows · Томи · Томі
+Daelan_Red_Tiger · Дэлан~ Красн~ Тигр~ · Делан~ Червон~ Тигр~
+Sharwyn · Шарвин · Шарвін
 Neverwinter_Nine · Девятк~(?: Невервинтера)? · Дев’ят[кц]~(?: Невервінтера)?
 Neverwinter_Nine · [Сс]клеп~ Девяти · [Сс]клеп~ Дев’яти
 Crown_of_Neverwinter · Корон~ Невервинтера · Корон~ Невервінтера

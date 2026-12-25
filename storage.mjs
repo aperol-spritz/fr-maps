@@ -2,7 +2,7 @@
 // The ownership of the journal and of its pages decides what players may see,
 // so access can be changed here or in Foundry's own dialogs alike.
 import {ID} from './id.mjs';
-import {layerIds,layerMap,layerName} from './layers.mjs';
+import {layerIds,layerMap,layerName,formerNames} from './layers.mjs';
 import {clean} from './records.mjs';
 
 const copy=value=>foundry.utils.deepClone(value);
@@ -27,6 +27,16 @@ function mapName(map) {
   if(layer)return layerName(layer,game.settings.get(ID,'language'));
   const file=map.split('/').at(-1).replace(/\.\w+$/,'');
   try {return decodeURIComponent(file) || map;} catch {return file;}
+}
+
+// A journal still named by an earlier version takes the present title of its map.
+export async function renameJournals() {
+  for(const layer of Object.keys(formerNames)) {
+    const journal=mapJournal(layerMap(layer));
+    if(!journal)continue;
+    const used=formerNames[layer].indexOf(journal.name);
+    if(used>=0)await journal.update({name:layerName(layer,used?'uk':'ru')});
+  }
 }
 
 // The module distinguishes no access, view and owner.
@@ -60,7 +70,8 @@ const newPage=(record,sort)=>{
   return {name:data.name,type:'text',sort,ownership:data.ownership,text:{format:1,content:data.content},flags:{[ID]:{point:data.point}}};
 };
 // Notes are a separate closed page: opening a location never reveals them.
-const notesPage=(record,sort)=>({name:pageName(record)+' — заметки ведущего',type:'text',sort,title:{show:true,level:2},ownership:{default:0},text:{format:1,content:record.notes},flags:{[ID]:{notesFor:record.id,...(record.notesUk?{uk:record.notesUk}:{})}}});
+const notesName=record=>pageName(record)+' — заметки ведущего';
+const notesPage=(record,sort)=>({name:notesName(record),type:'text',sort,title:{show:true,level:2},ownership:{default:0},text:{format:1,content:record.notes},flags:{[ID]:{notesFor:record.id,...(record.notesUk?{uk:record.notesUk}:{})}}});
 
 export function readPages(journal,map) {
   const points=new Map(),notes=new Map();
@@ -124,10 +135,13 @@ export async function writeMap(map,before,after) {
     const page=points.get(id)?.page;let own=page?.sort;
     if(!page)create.push(newPage(record,own=sort+=SORT_STEP));
     else {const changes=pageChanges(page,before.points[id],record);if(Object.keys(changes).length)updates.push({_id:page.id,...changes});}
-    if(record.notes===undefined || (record.notes===before.points[id]?.notes && record.notesUk===before.points[id]?.notesUk))continue;
-    const saved=notes.get(id)?.find(page=>page.type==='text');
-    if(saved)updates.push({_id:saved.id,text:{format:1,content:record.notes},...(record.notesUk===undefined?{}:{flags:{[ID]:{uk:record.notesUk}}})});
-    else if(record.notes)create.push(notesPage(record,own+1));
+    // Notes keep the name of their location unless the GM renamed them.
+    const saved=notes.get(id)?.find(page=>page.type==='text'),change={};
+    if(page && saved && saved.name===notesName(before.points[id]) && saved.name!==notesName(record))change.name=notesName(record);
+    const rewritten=record.notes!==undefined && (record.notes!==before.points[id]?.notes || record.notesUk!==before.points[id]?.notesUk);
+    if(saved && rewritten)Object.assign(change,{text:{format:1,content:record.notes},...(record.notesUk===undefined?{}:{flags:{[ID]:{uk:record.notesUk}}})});
+    if(Object.keys(change).length)updates.push({_id:saved.id,...change});
+    if(!saved && rewritten && record.notes)create.push(notesPage(record,own+1));
   }
   for(const [id,{page}]of points)if(!(id in after.points))ids.push(page.id,...(notes.get(id) ?? []).map(page=>page.id));
   if(create.length)operations.push({action:'create',documentName:'JournalEntryPage',data:create,parent:journal});
