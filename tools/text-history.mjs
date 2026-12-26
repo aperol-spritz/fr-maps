@@ -14,8 +14,8 @@ export function addPlaces(history,places) {
     if(!local)continue;
     const hashes=new Set(history.places[place.id]?.[language] ?? []);
     for(const field of fields)if(typeof local[field]==='string' && local[field].trim())hashes.add(textHash(paragraph(local[field])));
-    hashes.add(textHash(composeText(local,language)));hashes.add(textHash(pageText(place,language)));
-    const guide=guideText(place,language);if(guide)hashes.add(textHash(guide));
+    if(composeText(local,language)){hashes.add(textHash(composeText(local,language)));hashes.add(textHash(pageText(place,language)));}
+    const guide=local.gm && guideText(place,language);if(guide)hashes.add(textHash(guide));
     (history.places[place.id] ??= {})[language]=[...hashes].sort();
   }
   return history;
@@ -34,7 +34,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     const data=await read(source),rows=Array.isArray(data)?data:data.locations ?? data.places ?? Object.values(data);
     addPlaces(history,rows.filter(row=>row?.id && row.ru));addPages(history,rows.filter(row=>row?.html));
   }
-  for(const name of ['places','underground','baldurs-gate','everlund'])addPlaces(history,await read(new URL('../data/'+name+'.json',import.meta.url)));
+  for(const name of ['places','underground','baldurs-gate','everlund','high-forest'])addPlaces(history,await read(new URL('../data/'+name+'.json',import.meta.url)));
   history.places=Object.fromEntries(Object.entries(history.places).sort(([a],[b])=>a<b?-1:1));
   await fs.writeFile(file,JSON.stringify(history)+'\n');
   console.log(Object.keys(history.places).length+' places, '+history.any.length+' loose paragraphs');

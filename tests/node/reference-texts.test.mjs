@@ -57,7 +57,7 @@ test('every location is written in both languages alike',async()=>{
 });
 
 test('sources are web links only',()=>{
-  assert.equal(composeSources([{url:'https://example.org/a?b=1&c',label:'A <b>'},{url:'javascript:alert(1)',label:'x'}],'ru'),'<p><strong>Источники</strong></p><ul><li><a href="https://example.org/a?b=1&amp;c" target="_blank" rel="noopener noreferrer">A &lt;b&gt;</a></li></ul>');
+  assert.equal(composeSources([{url:'https://example.org/a?b=1&c',label:'A <b>'},{url:'javascript:alert(1)',label:'x'},{label:'Book <1>'}],'ru'),'<p><strong>Источники</strong></p><ul><li><a href="https://example.org/a?b=1&amp;c" target="_blank" rel="noopener noreferrer">A &lt;b&gt;</a></li><li>Book &lt;1&gt;</li></ul>');
   assert.equal(composeSources(undefined,'uk'),'');
 });
 

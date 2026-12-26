@@ -16,7 +16,7 @@ test('a city opens on the last layer, then the main one, then any open one',()=>
   assert.equal(cityEntry('baldurs-gate','city',()=>false),undefined);
 });
 test('every city has its own year, and its notes name it',()=>{
-  assert.deepEqual(cityIds.map(cityYear),[1492,1492,1479]);
+  assert.deepEqual(cityIds.map(cityYear),[1492,1492,1479,1479]);
   const notes=layer=>guideText({layer,ru:{gm:{reconstruction:'Так.'}},uk:{gm:{reconstruction:'Так.'}}},'ru');
   assert.match(notes('everlund'),/Реконструкция для 1479/);assert.match(notes('underground'),/Реконструкция для 1492/);assert.match(notes(undefined),/Реконструкция для 1492/);
 });

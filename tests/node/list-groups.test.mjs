@@ -11,6 +11,8 @@ test('functional groups override coarse categories and sort localized names with
  assert.deepEqual(uk[1].places.map(p=>p.id),['inn-b','inn-a']);assert.deepEqual(source,before);
  assert.equal(listGroup(place('sleeping-dragon','Мост','landmark')),'roads');
  assert.equal(listGroup(place('new','Место','unknown')),'landmarks');
+ assert.deepEqual(['settlement','ruin','nature','district'].map(category=>listGroup(place('new','Место',category))),['settlements','ruins','nature','districts']);
+ assert.deepEqual([false,true].map(region=>groupedPlaces([place('wood','Лес','district')],'ru',region)[0].title),['Районы и городские территории','Области леса']);
  assert.deepEqual(groupedPlaces([]),[]);
  assert.equal(groupedPlaces([place('single','Таверна')]).length,1);
 });

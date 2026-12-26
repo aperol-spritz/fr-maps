@@ -2,7 +2,7 @@ import {linkNames} from './wiki.mjs';
 import {cityYear,layerCity} from './layers.mjs';
 // Location records: conversion of plain reference texts and validation of
 // data that a page owner could have changed outside this module.
-export const categories=['landmark','temple','water','inn','district','shop','service'];
+export const categories=['landmark','temple','water','inn','district','shop','service','settlement','ruin','nature'];
 export const escapeHTML=text=>String(text ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const paragraph=text=>'<p>'+escapeHTML(text).replaceAll('\n','<br>')+'</p>';
 const order=['lore','description','services','details','organizations','reconstruction'];
@@ -23,29 +23,35 @@ export function composeText(local,language) {
 // The text of a bundled place as its page shows it: every canon name leads to
 // the wiki once. Texts written in the world are never linked.
 export const pageText=(place,language,seen)=>linkNames(composeText(place[language],language),language,seen,place.layer);
+const otherLanguage=language=>language==='uk'?'ru':'uk';
+// A map may be written in one language only: the other one shows the same text.
+export const proseFor=(place,language,seen)=>pageText(place,language,seen) || pageText(place,otherLanguage(language),seen);
 const noteTitles={
-  ru:{history:'История',reconstruction:'Реконструкция для'},
-  uk:{history:'Історія',reconstruction:'Реконструкція для'}
+  ru:{description:'Описание',services:'Услуги',history:'История',reconstruction:'Реконструкция для'},
+  uk:{description:'Опис',services:'Послуги',history:'Історія',reconstruction:'Реконструкція для'}
 };
 export const noteParts=Object.keys(noteTitles.ru);
-// Reference notes for the GM, as prose: the history of the place and, where no
-// source tells, a reconstruction of how it stands in the year of play.
+// Reference notes for the GM, as prose: what players do not know about the place,
+// its history and, where no source tells, a reconstruction of how it stands in
+// the year of play.
 export function composeNotes(local,language,year=1492) {
   const notes=local?.gm;
   if(!notes)return '';
-  return noteParts.filter(part=>typeof notes[part]==='string' && notes[part].trim()).map(part=>
+  return noteParts.filter(part=>typeof notes[part]==='string' && notes[part].trim()).map(part=>part==='services'?
+    '<p><strong>'+noteTitles[language][part]+':</strong> '+escapeHTML(notes[part])+'</p>':
     '<p><strong>'+noteTitles[language][part]+(part==='reconstruction'?' '+year:'')+'</strong></p>'+paragraphs(notes[part])).join('');
 }
-// Where the GM can read more about a bundled place.
+// Where the GM can read more about a bundled place. A printed book has no address
+// and is only named.
 export function composeSources(sources,language) {
-  const links=(sources ?? []).filter(source=>/^https:\/\//.test(source?.url ?? '')).map(source=>'<li><a href="'+escapeHTML(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(source.label)+'</a></li>');
+  const links=(sources ?? []).filter(source=>source?.label && (source.url===undefined || /^https:\/\//.test(source.url))).map(source=>'<li>'+(source.url?'<a href="'+escapeHTML(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(source.label)+'</a>':escapeHTML(source.label))+'</li>');
   return links.length?'<p><strong>'+(language==='uk'?'Джерела':'Источники')+'</strong></p><ul>'+links.join('')+'</ul>':'';
 }
 // The complete GM notes of a bundled place, as they are stored on its notes
 // page. They are read under the text, so they link only what the text did not.
 export function guideText(place,language) {
-  const other=language==='uk'?'ru':'uk',own=place?.[language]?.gm?language:other,seen=new Set();
-  if(place?.[language])pageText(place,language,seen);
+  const own=place?.[language]?.gm?language:otherLanguage(language),seen=new Set();
+  if(place?.[language])proseFor(place,language,seen);
   const notes=linkNames(composeNotes(place?.[own],language,cityYear(layerCity(place?.layer ?? 'city'))),own,seen,place?.layer);
   return notes && notes+composeSources(place.sources,language);
 }
@@ -94,8 +100,7 @@ export function isBlank(html) {
 }
 // One text may serve both languages until the other one is written.
 export const textFor=(place,language)=>{
-  const other=language==='uk'?'ru':'uk';
-  return place[language]?.text || place[other]?.text || '';
+  return place[language]?.text || place[otherLanguage(language)]?.text || '';
 };
 export const notesFor=(record,language)=>(language==='uk' && record?.notesUk) || record?.notes || '';
 const object=value=>value && typeof value==='object' && !Array.isArray(value);

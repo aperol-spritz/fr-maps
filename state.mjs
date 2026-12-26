@@ -48,7 +48,7 @@ function newRecord(place,map) {
     aliases:place.aliases ?? [],asset:place.asset ?? '',color:place.color??null,size:place.size??null,period:place.period,position:copy(place.position),related:place.related ?? [],district:place.district,
     shape:place.shape?copy(place.shape):place.shape,territoryOnly:Boolean(place.territoryOnly),keepMarker:Boolean(place.keepMarker),omitEnglish:Boolean(place.omitEnglish),regionOrder:place.regionOrder ?? 0,regionLabel:copy(place.regionLabel ?? {enabled:false,audience:'all',size:16}),ownership:{default:0}};
   const notes=guideText(place,'ru');
-  if(notes)Object.assign(record,{notes,notesUk:guideText(place,'uk')});
+  if(notes)Object.assign(record,{notes,...(place.uk.gm?{notesUk:guideText(place,'uk')}:{})});
   if(!record.custom)record.base={name:print([record.ru.name,record.uk.name]),...Object.fromEntries(placement.map(field=>[field,print(record[field])]))};
   return record;
 }

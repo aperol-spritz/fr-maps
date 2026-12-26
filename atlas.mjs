@@ -1,7 +1,7 @@
 import {ID} from './id.mjs';
 import {groupedPlaces} from './list-groups.mjs';
 import {unrollAtlas} from './unroll.mjs';
-import {layerIds,cityIds,currentLayer,layerMap,layerName,layerHint,layerIcon,layerCity,cityLayers,cityName,cityYear,cityEntry,bundledMaps} from './layers.mjs';
+import {layerIds,cityIds,currentLayer,layerMap,layerName,layerHint,layerIcon,layerCity,cityLayers,cityName,cityYear,cityEntry,isRegion,bundledMaps} from './layers.mjs';
 import {watchUI,tr,confirmUI} from './i18n.mjs';
 import {configureWindow,configureMap,showFloatingDialog} from './window.mjs';
 import {editPoint} from './custom-points.mjs';
@@ -9,7 +9,7 @@ import {mapPath,canViewMap,canMove,accessiblePlaces,visibility,mapSettings,point
 import {actionHistory} from './history.mjs';
 import {mapSettingsOf,registerState,removePoint,patchPoint,fillJournal,syncTerritoryDefaults,copy} from './state.mjs';
 import {isMapJournal,mapJournal,locationPage,notesPages,collectJournals} from './storage.mjs';
-import {textFor,pageText,guideText,notesFor} from './records.mjs';
+import {textFor,proseFor,guideText,notesFor} from './records.mjs';
 import {registerJournalView,refreshJournals} from './journal-view.mjs';
 import {fogControls,fogTools,renderFog,playerFog,placeRevealed,isRevealed} from './fog.mjs';
 import {showText,forgetTexts} from './rich-text.mjs';
@@ -25,18 +25,22 @@ const labels={
   ru:{search:'Поиск локации',all:'Все локации',landmark:'Ориентиры',temple:'Храмы',water:'Водоёмы',inn:'Заведения',full:'Открыть журнал',none:'Локаций не найдено',close:'Закрыть',map:'Карта города',add:'Добавить локацию',place:'Нажмите на карте, чтобы поставить точку',edit:'Изменить',remove:'Удалить',confirm:'Удалить эту локацию вместе с её текстом и заметками?',notes:'Заметки ведущего',maximize:'Развернуть / восстановить',resize:'Изменить размер окна'},
   uk:{search:'Пошук локації',all:'Усі локації',landmark:'Орієнтири',temple:'Храми',water:'Водойми',inn:'Заклади',full:'Відкрити журнал',none:'Локацій не знайдено',close:'Закрити',map:'Мапа міста',add:'Додати локацію',place:'Натисніть на мапі, щоб поставити точку',edit:'Змінити',remove:'Видалити',confirm:'Видалити цю локацію разом з її текстом і нотатками?',notes:'Нотатки ведучого',maximize:'Розгорнути / відновити',resize:'Змінити розмір вікна'}
 };
-const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake'};
+const icons={landmark:'landmark',temple:'place-of-worship',water:'water',inn:'wine-glass',district:'map',shop:'store',service:'handshake',settlement:'house-chimney',ruin:'archway',nature:'mountain'};
 labels.ru.district='Районы';
 labels.uk.district='Райони';
 labels.ru.shop='Магазины и мастерские';
 labels.uk.shop='Крамниці й майстерні';
 labels.ru.service='Городские услуги';
 labels.uk.service='Міські послуги';
+Object.assign(labels.ru,{settlement:'Города и поселения',ruin:'Руины и подземелья',nature:'Горы, рощи и урочища'});
+Object.assign(labels.uk,{settlement:'Міста та поселення',ruin:'Руїни та підземелля',nature:'Гори, гаї та урочища'});
 Object.assign(labels.ru,{back:'Назад',related:'Связанные локации',districtPlaces:'Локации района',districtLabel:'Район',periodLabel:'Период сведений',periodAll:'Все сведения',periodHide:'Без исторических объектов',periodHistorical:'Только исторические',own:'Своя точка кампании'});
 Object.assign(labels.uk,{back:'Назад',related:'Пов’язані локації',districtPlaces:'Локації району',districtLabel:'Район',periodLabel:'Період відомостей',periodAll:'Усі відомості',periodHide:'Без історичних об’єктів',periodHistorical:'Лише історичні',own:'Власна точка кампанії'});
+// Wild country has regions where a city has districts.
+const regionLabels={ru:{district:'Области леса',districtPlaces:'Места этой области',districtLabel:'Область'},uk:{district:'Області лісу',districtPlaces:'Місця цієї області',districtLabel:'Область'}};
 const normalize=value=>value.toLocaleLowerCase().replaceAll('ё','е').replaceAll('’',"'").trim();
 // These maps are crowded: their captions leave the English name to the tooltip, list and card.
-const shortCaptions=['underground','baldurs-gate','everlund'];
+const shortCaptions=['underground','baldurs-gate','everlund','high-forest'];
 const captionFor=(place,language)=>shortCaptions.includes(currentLayer())?place[language].name:nameFor(place,language);
 const nameFor=(place,language)=>place.en && !place.omitEnglish ? place[language].name+' ('+place.en+')' : place[language].name;
 const cityTarget=city=>cityEntry(city,game.settings.get(ID,'cityLayers')[city],id=>canViewMap(layerMap(id)));
@@ -235,7 +239,7 @@ async function createAtlas() {
     close.textContent=labels[language].close;close.onclick=()=>reader.close();reader.append(heading,body,close);
     const fill=()=>{
       const current=canViewMap(baseMap) && places().find(p=>p.id===place.id);if(!current){reader.close();return;}
-      heading.textContent=nameFor(current,language);showText(body,current.record?textFor(current,language):pageText(current,language),locationPage(baseMap,place.id),language);
+      heading.textContent=nameFor(current,language);showText(body,current.record?textFor(current,language):proseFor(current,language),locationPage(baseMap,place.id),language);
     };
     // Access and text follow the journal while the reader stays open.
     const watched=['updateJournalEntry','deleteJournalEntry','updateJournalEntryPage','deleteJournalEntryPage'].map(hook=>[hook,Hooks.on(hook,document=>{if(isMapJournal(document.parent ?? document))fill();})]);
@@ -289,7 +293,7 @@ async function createAtlas() {
   function render() {
     if(!canViewMap()) {el.close();return;}
     if(stage.dataset.gesture) return;
-    const t=labels[language];
+    const t=isRegion(cityId)?{...labels[language],...regionLabels[language]}:labels[language];
     tooltip.hidden=true;
     find('[data-settings]').hidden=!game.user.isGM;
     find('[data-add]').hidden=!game.user.isGM;
@@ -302,7 +306,7 @@ async function createAtlas() {
       button.querySelector('[data-layer-name]').textContent=name;button.setAttribute('aria-label',name);
       button.title=name+' · '+(layerHint(id,language) ?? title);
     }
-    const openCities=cityIds.filter(id=>id===cityId || cityTarget(id)),cityHint=language==='uk'?'Вибрати місто':'Выбрать город';
+    const openCities=cityIds.filter(id=>id===cityId || cityTarget(id)),cityHint=language==='uk'?'Вибрати мапу':'Выбрать карту';
     cityMenu.hidden=openCities.length<2;
     cityMenu.querySelector('[data-city-name]').textContent=cityName(cityId,language);
     cityMenu.querySelector('summary').title=cityHint;cityMenu.querySelector('summary').setAttribute('aria-label',cityHint+': '+cityName(cityId,language));
@@ -316,7 +320,8 @@ async function createAtlas() {
     el.setAttribute('aria-label',title);
     el.querySelectorAll('[data-lang]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===language)));
     const category=select.value || 'all';
-    select.replaceChildren(...['all',...Object.keys(icons)].map(key=>new Option(t[key],key)));
+    const present=new Set(places().map(place=>place.category));
+    select.replaceChildren(...['all',...Object.keys(icons).filter(key=>key===category || present.has(key))].map(key=>new Option(t[key],key)));
     select.value=category;select.setAttribute('aria-label',t.all);
     const period=periodFilter.value || 'all';
     periodFilter.replaceChildren(...[['all',t.periodAll],['hide',t.periodHide],['historical',t.periodHistorical]].map(([key,text])=>new Option(text,key)));
@@ -389,7 +394,7 @@ async function createAtlas() {
     // place shows the current reference text of the module.
     const saved=selected.record;
     if(saved)showText(summary,textFor(selected,language),locationPage(baseMap,selected.id),language);
-    else showText(summary,pageText(selected,language),undefined,selected.id+'/'+language);
+    else showText(summary,proseFor(selected,language),undefined,selected.id+'/'+language);
     const button=document.createElement('button');button.textContent=t.full;
     button.onclick=()=>openLocationJournal(selected);
     button.hidden=true;heading.className='nw-location-heading';const titleButton=document.createElement('button');titleButton.dataset.openJournal='';titleButton.textContent=heading.textContent;titleButton.onclick=button.onclick;heading.replaceChildren(titleButton);card.append(heading,summary,button);
@@ -447,7 +452,7 @@ async function createAtlas() {
   }
   function refreshList(){
     const nav=find('nav');nav.replaceChildren();const global=Boolean(input.value.trim()),inFrame=global?listed:listed.filter(place=>inViewport(place,stage,viewport));
-    for(const group of groupedPlaces(inFrame,language)){
+    for(const group of groupedPlaces(inFrame,language,isRegion(cityId))){
       const heading=document.createElement('h4');heading.className='nw-list-group';heading.dataset.listGroup=group.id;heading.textContent=group.title;nav.append(heading);
       for(const place of group.places){
       const button=document.createElement('button');button.textContent=nameFor(place,language);button.dataset.listPlace=place.id;button.setAttribute('aria-pressed',String(place.id===selectedId));
@@ -589,7 +594,7 @@ Hooks.once('init',()=>{
 
   game.settings.register(ID,'periodFilter',{scope:'client',config:false,type:String,default:'all'});
   game.settings.register(ID,'controlIds',{scope:'world',config:false,type:Object,default:{}});
-  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий'],['baldursGateMap','Карта Врат Балдура'],['everlundMap','Карта Эверлунда']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
+  for(const [key,name]of [['evernightMap','Карта Эвернайта'],['undergroundMap','Карта подземелий'],['baldursGateMap','Карта Врат Балдура'],['everlundMap','Карта Эверлунда'],['highForestMap','Карта Высокого леса']])game.settings.register(ID,key,{name:tr(name),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
   game.settings.register(ID,'baseMap',{name:tr('Официальная карта Невервинтера'),hint:tr('Выберите файл в данных Foundry.'),scope:'world',config:true,type:String,filePicker:'image',default:''});
 });
 Hooks.once('ready',()=>{

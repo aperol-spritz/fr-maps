@@ -8,5 +8,7 @@ export function distanceText(feet,lang='ru'){
 }
 export function walkingText(feet,speed,lang='ru'){
   const seconds=Math.round(feet/speed*60),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),rest=seconds%60;
-  return (lang==='uk'?'Пішки: ':'Пешком: ')+(hours?hours+' '+(lang==='uk'?'год':'ч')+' '+minutes+' '+(lang==='uk'?'хв':'мин'):minutes?minutes+' '+(lang==='uk'?'хв':'мин')+(rest?' '+rest+' с':''):rest+' с');
+  // People march eight hours a day.
+  const days=hours>=8?' · '+new Intl.NumberFormat(lang==='uk'?'uk-UA':'ru-RU',{maximumFractionDigits:1}).format(seconds/28800)+' '+(lang==='uk'?'дн. по 8 год':'дн. по 8 ч'):'';
+  return (lang==='uk'?'Пішки: ':'Пешком: ')+(hours?hours+' '+(lang==='uk'?'год':'ч')+' '+minutes+' '+(lang==='uk'?'хв':'мин'):minutes?minutes+' '+(lang==='uk'?'хв':'мин')+(rest?' '+rest+' с':''):rest+' с')+days;
 }

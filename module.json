@@ -2,7 +2,7 @@
   "id": "gem-maps",
   "title": "GEM — Maps",
   "description": "Интерактивные карты для кампаний на русском и украинском: локации, доступ игроков, свои территории, рисование и линейка. Сейчас в модуле есть карты Невервинтера и Врат Балдура. Открывается клавишей M.",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -17,7 +17,7 @@
     {
       "name": "city",
       "label": "Невервинтер",
-      "path": "packs/city-places-20261225e",
+      "path": "packs/city-places-20261226",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -27,7 +27,7 @@
     {
       "name": "baldurs-gate",
       "label": "Врата Балдура",
-      "path": "packs/baldurs-gate-20261225",
+      "path": "packs/baldurs-gate-20261226",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -37,7 +37,17 @@
     {
       "name": "everlund",
       "label": "Эверлунд",
-      "path": "packs/everlund-20261225",
+      "path": "packs/everlund-20261226",
+      "type": "JournalEntry",
+      "ownership": {
+        "PLAYER": "NONE",
+        "ASSISTANT": "NONE"
+      }
+    },
+    {
+      "name": "high-forest",
+      "label": "Высокий лес",
+      "path": "packs/high-forest-20261226",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -53,7 +63,8 @@
       "packs": [
         "city",
         "baldurs-gate",
-        "everlund"
+        "everlund",
+        "high-forest"
       ]
     }
   ]

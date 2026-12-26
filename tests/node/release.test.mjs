@@ -37,11 +37,11 @@ test('every city has its own library with links inside it',async()=>{
   assert.deepEqual(manifest.packs.map(pack=>pack.name),Object.keys(books));
   assert.deepEqual(manifest.packFolders[0].packs,Object.keys(books));
   const ids=new Set();
-  for(const [name,{file}]of Object.entries(books)) {
+  for(const [name,{file,languages=['ru','uk']}]of Object.entries(books)) {
     const source=JSON.parse(Buffer.from(entries[file]).toString()),rows=journalOperations(source,name);
     for(const {value}of rows){assert.ok(!ids.has(value._id),name+' '+value.name);ids.add(value._id);}
     const journals=rows.filter(row=>row.key.startsWith('!journal!')).map(row=>row.value);
-    assert.equal(journals.length,2);for(const journal of journals)assert.equal(journal.pages.length,source.length);
+    assert.deepEqual(journals.map(journal=>journal.flags['gem-maps'].language),languages);for(const journal of journals)assert.equal(journal.pages.length,source.length);
     for(const {value}of rows)for(const [,pack]of (value.text?.content ?? '').matchAll(/@UUID\[Compendium\.gem-maps\.([\w-]+)\./g))assert.equal(pack,name);
   }
 });
