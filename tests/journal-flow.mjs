@@ -71,7 +71,7 @@ export async function journalFlow({gm,atlas,open,login,server,shot,keyM,report,O
   await select(gm,'justice');const wiki=card.locator('.nw-summary a[href="https://forgottenrealms.fandom.com/wiki/Dagult_Neverember"]');await wiki.waitFor();
   assert.equal(await wiki.count(),1);assert.equal(await wiki.getAttribute('target'),'_blank');await shot(gm,'gm-wiki-links');report.checks.push('canon-names-open-the-wiki');
   // Notes that come with the module are shown to the GM on the card.
-  const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.history.split('\n\n')[0],text:place.ru.description.split('\n').pop()})));
+  const guided=await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/places.json')).json()).filter(place=>place.ru.gm).map(place=>({id:place.id,fact:place.ru.gm.history.split('\n\n')[0],text:place.ru.lore})));
   const example=guided.find(place=>place.id!==target && place.id!=='justice');
   if(example){
     await select(gm,example.id);await card.locator('.nw-gm-reference',{hasText:example.fact}).waitFor();

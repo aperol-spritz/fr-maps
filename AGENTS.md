@@ -33,12 +33,13 @@ sanitised by `rich-text.mjs`. The world setting `atlasState` is a read-only
 leftover of older versions; never delete it. Foundry sends closed pages to every
 client, so nothing here is a secret store.
 
-Location texts live in `data/places.json`, in Russian and Ukrainian alike. Public
-text (`lore`, `description`, `services`) describes the place in 1492 DR without
-hedging. `gm` holds what only the GM reads, as connected prose and never as a list of
-excerpts: `history` (canon, in order of events) and `reconstruction` (everything about 1492 that no source confirms, details of the open
-text included; shown under the heading "Реконструкция для 1492"). A new unconfirmed
-detail in the open text always gets a line there. Search the books and the web
+Location texts live in `data/places.json`, in Russian and Ukrainian alike. Players read
+only what is obvious or commonly known (the owner's rule for every map): `lore`, one to
+three sentences, and `services`. `gm` holds what only the GM reads, as connected prose and never as
+a list of excerpts: `description` (the full picture of the place in 1492 DR, without
+hedging), `history` (canon, in order of events) and `reconstruction` (everything about 1492 that no source confirms, details of the
+`description` included; shown under the heading "Реконструкция для 1492"). A new unconfirmed
+detail in the description always gets a line there. Search the books and the web
 for real information first; what is confirmed goes to `history`. Write a
 reconstruction as plain statements under that heading: no remarks such as "invented for
 this map", "sources do not say" or "according to the book"; the links below the
@@ -72,8 +73,7 @@ levers from it. Place ids are unique across all data files: those of Baldur's Ga
 (`data/baldurs-gate.json`) start with `bg-`, those of Everlund (`data/everlund.json`)
 with `ev-`, those of the High Forest (`data/high-forest.json`) with `hf-`. Each city has its own year (`cityYear`): Everlund and the High Forest are shown in 1479 DR,
 and no text of theirs may mention a later event. Cards marked `authored` (Everlund and the High Forest) are the owner's own places and
-decisions; do not "correct" them to canon. In the High Forest players read only what is
-obvious or commonly known (`lore`); everything else belongs to `gm.description`. Its texts
+decisions; do not "correct" them to canon. The texts of the High Forest
 are Russian only, by the owner's wish. Names of streets, bridges, gates and road signs
 without a card are in `captions.mjs`.
 

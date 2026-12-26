@@ -10,8 +10,8 @@ test('historical Beggars Nest resolves to existing Chasm without creating a sixt
   assert.equal(places.some(p=>p.id==='beggars-nest'),false);
   for(const alias of ["Beggar's Nest",'Beggar’s Nest','Гнездо нищих','Гніздо жебраків'])assert.ok(chasm.aliases.includes(alias));
   const baseline=await read('data/region-default-source.json');assert.deepEqual(chasm.shape,baseline.regions.find(p=>p.id==='chasm').shape);
-  // The public text tells the present state; the older history is for the GM.
-  for(const lang of ['ru','uk']){assert.match(chasm[lang].lore,/1451/);assert.match(chasm[lang].description,/1480/);assert.match(chasm[lang].gm.history,/XIV/);}
+  // Players read a short text; the present state in full and the older history are for the GM.
+  for(const lang of ['ru','uk']){assert.match(chasm[lang].lore,/1451/);assert.match(chasm[lang].gm.description,/1480/);assert.match(chasm[lang].gm.history,/XIV/);}
   const registry=await read('data/forgottenmaps-candidates.json'),candidate=registry.features.find(p=>p.name==="Beggar's Nest");
   assert.equal(candidate.moduleId,'chasm');assert.equal(candidate.review.decision,'historical-predecessor-partial-correspondence');assert.equal(registry.features.filter(f=>f.status!=='included').length,10);
 });
@@ -21,7 +21,7 @@ test('historical academy and inn link to Chasm while Paupers Section remains a d
   for(const id of ['paupers','neverwinter-academy','shining-serpent']){assert.ok(get(id).related.includes('chasm'));assert.ok(get('chasm').related.includes(id));}
   for(const id of ['neverwinter-academy','shining-serpent'])assert.equal(get(id).period.status,'historical');
   assert.equal(get('paupers').district,'protector');assert.ok(get('paupers').related.includes('neverdeath'));
-  for(const lang of ['ru','uk'])assert.match(get('paupers')[lang].description,lang==='ru'?/жилым районом/:/житловим районом/);
+  for(const lang of ['ru','uk'])assert.match(get('paupers')[lang].gm.description,lang==='ru'?/жилым районом/:/житловим районом/);
   for(const row of rows.filter(r=>r.value.flags['gem-maps'].key==='chasm'))assert.match(row.value.text.content,/Neverwinter\/Beggar%27s_Nest/);
 });
 test('every canonical city record has a valid default map representation without hidden or missing geometry',async()=>{

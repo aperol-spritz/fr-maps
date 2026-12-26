@@ -14,6 +14,6 @@ test('undercity places carry their own captions instead of text on the picture',
     assert.equal(Boolean(place.shape),Boolean(place.regionLabel?.enabled),place.id);assert.equal(Boolean(place.shape),Boolean(place.territoryOnly),place.id);
     // Only places with a basis in published lore get a card; plain caves do not.
     assert.ok(place.sources.length && place.sources.every(source=>source.url.startsWith('https://') && source.label),place.id);
-    for(const language of ['ru','uk'])assert.doesNotMatch(place[language].lore+place[language].description,/источник|джерел|придуман|вигадан|1479/i,place.id);
+    for(const language of ['ru','uk'])assert.doesNotMatch(place[language].lore+place[language].gm.description,/источник|джерел|придуман|вигадан|1479/i,place.id);
   }
 });

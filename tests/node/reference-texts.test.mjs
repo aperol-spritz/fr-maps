@@ -47,11 +47,10 @@ test('compendium pages keep GM notes in a secret block',()=>{
 test('every location is written in both languages alike',async()=>{
   for(const item of [...await read('places.json'),...await read('underground.json')]) {
     for(const language of ['ru','uk']) {
-      assert.ok(item[language].lore.trim() && item[language].description?.trim(),item.id+' '+language);
-      for(const text of [item[language].lore,item[language].description])assert.ok(!/\s{2}|\s$|^\s/.test(text.replaceAll('\n\n','¶')),'Stray spacing: '+item.id+' '+language);
+      assert.ok(item[language].lore.trim() && item[language].gm.description?.trim(),item.id+' '+language);
+      for(const text of [item[language].lore,item[language].gm.description])assert.ok(!/\s{2}|\s$|^\s/.test(text.replaceAll('\n\n','¶')),'Stray spacing: '+item.id+' '+language);
     }
     assert.equal(Boolean(item.ru.gm),Boolean(item.uk.gm),item.id);assert.equal(Boolean(item.ru.services),Boolean(item.uk.services),item.id);
-    assert.equal(item.ru.description.split('\n\n').length,item.uk.description.split('\n\n').length,item.id+' paragraphs');
     for(const part of noteParts)assert.equal(item.ru.gm?.[part]?.split('\n\n').length,item.uk.gm?.[part]?.split('\n\n').length,item.id+' '+part);
   }
 });
@@ -69,6 +68,6 @@ test('GM notes are plain statements: no plot hooks and no remarks about the text
     assert.ok(local.gm.history.length>40,item.id);
     // Unconfirmed 1492 details are marked; only this islet has none.
     assert.equal(Boolean(local.gm.reconstruction),item.id!=='mask-earthmote',item.id+' reconstruction');
-    for(const text of [local.lore,local.description,local.services ?? '',local.gm.history,local.gm.reconstruction ?? '']){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
+    for(const text of [local.lore,local.gm.description,local.services ?? '',local.gm.history,local.gm.reconstruction ?? '']){assert.doesNotMatch(text,remark,item.id+' '+language);assert.equal(text,text.trim(),item.id);}
   }
 });

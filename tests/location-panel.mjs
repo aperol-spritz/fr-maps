@@ -71,7 +71,7 @@ export async function locationPanel(page,report,server,screenshots){
   assert.equal(await reader.locator('.nw-pin[data-place=castle]').count(),1);assert.equal(await excluded.locator('.nw-pin[data-place=castle]').count(),0);
   await reader.locator('.nw-atlas input[type=search]').fill('Castle Never');await reader.locator('[data-list-place=castle]').dblclick();await reader.locator('.nw-public-reader').waitFor();
   const readerText=await reader.locator('.nw-public-reader').innerText();
-  assert.match(readerText,/1451/);assert.match(readerText,/1490/);assert.doesNotMatch(readerText,/Реконструк|Реконструкц|сохраняем|2026-/);assert.equal(await reader.locator('.nw-card-access').count(),0);
+  assert.match(readerText,/1451/);assert.doesNotMatch(readerText,/1490/,'The full description is for the GM');assert.doesNotMatch(readerText,/Реконструк|Реконструкц|сохраняем|2026-/);assert.equal(await reader.locator('.nw-card-access').count(),0);
   await reader.locator('.nw-public-reader button').last().click();
   const evidence=path.join(screenshots,'location-panel');await fs.mkdir(evidence,{recursive:true});
   await atlas.locator('input[type=search]').fill('');

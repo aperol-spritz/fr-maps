@@ -27,8 +27,8 @@ export async function cityFlow({gm,player,shot,report}) {
   assert.equal(await gm.locator('.nw-atlas [data-list-place]').count(),await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/everlund.json')).json()).length),'Every place of the city is in the list');
   await gm.waitForTimeout(500);await shot(gm,'gm-everlund');
   await gm.locator('.nw-atlas [data-list-place=ev-red-house]').click();
-  assert.equal(await gm.locator('.nw-atlas article h3 [data-open-journal]').innerText(),'Красный дом');assert.equal(await gm.locator('.nw-atlas article .nw-gm-notes').count(),0,'The owner’s place has no reconstruction notes');
-  await gm.locator('.nw-atlas [data-list-place=ev-moongleam]').click();await gm.locator('.nw-atlas article .nw-gm-notes').waitFor();
+  assert.equal(await gm.locator('.nw-atlas article h3 [data-open-journal]').innerText(),'Красный дом');{const notes=await gm.locator('.nw-atlas article .nw-gm-notes').innerText();assert.match(notes,/Описание/);assert.doesNotMatch(notes,/История|Реконструкция|Источники/,'The owner’s place has nothing but a description');}
+  await gm.locator('.nw-atlas [data-list-place=ev-moongleam]').click();await gm.locator('.nw-atlas article .nw-gm-notes',{hasText:'Реконструкция для 1479'}).waitFor();
   assert.match(await gm.locator('.nw-atlas article .nw-gm-notes').innerText(),/1479/);await shot(gm,'gm-everlund-card');
   await gm.locator('.nw-atlas [data-lang=uk]').click();await gm.waitForFunction(()=>[...document.querySelectorAll('.nw-captions span')].some(el=>el.textContent==='вулиця Алустріель'));
   await gm.locator('.nw-atlas [data-lang=ru]').click();await gm.waitForFunction(()=>[...document.querySelectorAll('.nw-captions span')].some(el=>el.textContent==='улица Алустриэль'));
@@ -48,7 +48,7 @@ export async function cityFlow({gm,player,shot,report}) {
   assert.equal(await gm.locator('.nw-atlas [data-list-place]').count(),await gm.evaluate(async()=>(await (await fetch('/modules/gem-maps/data/high-forest.json')).json()).length),'Every place of the forest is in the list');
   assert.deepEqual((await gm.locator('.nw-atlas .nw-list-group').allInnerTexts()).slice(0,3).map(text=>text.toLowerCase()),['области леса','города и поселения','руины и подземелья']);
   await gm.waitForTimeout(500);await shot(gm,'gm-high-forest');
-  await gm.locator('.nw-atlas [data-list-place=hf-lhuve]').click();await gm.locator('.nw-atlas article .nw-gm-notes').waitFor();
+  await gm.locator('.nw-atlas [data-list-place=hf-lhuve]').click();await gm.locator('.nw-atlas article .nw-gm-notes',{hasText:'Реконструкция для 1479'}).waitFor();
   assert.match(await gm.locator('.nw-atlas article').innerText(),/High Forest Factbook/);await shot(gm,'gm-high-forest-card');
   await gm.evaluate(async MAP=>{const {updateMap}=await import('/modules/gem-maps/state.mjs');await updateMap(MAP,map=>{map.ownership={default:2};map.fog={enabled:false,cells:''};});},FOREST);
   await go(player,'high-forest','high-forest');await player.waitForFunction(()=>document.querySelectorAll('.nw-captions span').length>=15);

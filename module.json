@@ -2,7 +2,7 @@
   "id": "gem-maps",
   "title": "GEM — Maps",
   "description": "Интерактивные карты для кампаний на русском и украинском: локации, доступ игроков, свои территории, рисование и линейка. Сейчас в модуле есть карты Невервинтера и Врат Балдура. Открывается клавишей M.",
-  "version": "0.41.0",
+  "version": "0.42.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -17,7 +17,7 @@
     {
       "name": "city",
       "label": "Невервинтер",
-      "path": "packs/city-places-20261226",
+      "path": "packs/city-places-20261226b",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -27,7 +27,7 @@
     {
       "name": "baldurs-gate",
       "label": "Врата Балдура",
-      "path": "packs/baldurs-gate-20261226",
+      "path": "packs/baldurs-gate-20261226b",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -37,7 +37,7 @@
     {
       "name": "everlund",
       "label": "Эверлунд",
-      "path": "packs/everlund-20261226",
+      "path": "packs/everlund-20261226b",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",

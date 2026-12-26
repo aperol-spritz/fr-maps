@@ -10,8 +10,9 @@ const links=html=>new Set([...html.matchAll(/href="(https:\/\/forgottenrealms[^"
 test('Baldur’s Gate cards follow the text rules of the first city',()=>{
   assert.ok(places.length>=20);
   for(const place of places)for(const language of ['ru','uk']){
-    const text=place[language],prose=[text.lore,text.description,text.services].filter(Boolean).join(' '),words=prose.split(/\s+/u).length,summary=text.lore.split(/\s+/u).length;
+    const text=place[language],prose=[text.lore,text.gm.description,text.services].filter(Boolean).join(' '),words=prose.split(/\s+/u).length,summary=text.lore.split(/\s+/u).length;
     assert.ok(words>=60 && words<=200,`${place.id}/${language}: ${words} words`);
+    assert.equal(text.description,undefined,place.id+' keeps the full description for the GM');
     assert.ok(summary>=10 && summary<=110,`${place.id}/${language}: summary of ${summary} words`);
     assert.ok(text.gm.history && text.gm.reconstruction && place.sources.length,place.id);
     assert.doesNotMatch(prose,/реконструкц|сохраняем|допускаем|принимаем|ведущий|ведучий|\bMMO\b|Вики |Вікі |\b(?:149[3-9]|15\d\d)\b/iu,place.id);
