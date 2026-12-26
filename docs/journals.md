@@ -21,7 +21,7 @@ belongs to the owner's own setting: it has no English name, article or sources, 
 builder refuses a card that mixes the two kinds.
 
 `gem-maps.high-forest` (label **Высокий лес**) comes from `data/high-forest.json` in
-`packs/high-forest-20261226`: the High Forest and its neighbours in 1479 DR. It is a
+`packs/high-forest-20261226b`: the High Forest and its neighbours in 1479 DR. It is a
 `region` in `layers.mjs`, so lists speak of regions and settlements. Many of its places
 have no wiki article; they name their book in `sources`, with a label and no `url`.
 The book is written in Russian only (`languages` in `books`); `uk` holds the
